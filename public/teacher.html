@@ -8,63 +8,33 @@
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/teacher.css">
 </head>
-<body>
-<div id="dashView">
-  <header class="topbar">
-    <div class="brand"><span class="logo-slot"></span><div>教師控制台<small id="clsLine"></small></div></div>
-    <span class="pill pill-teal" id="joinedPill"></span>
-    <div class="spacer"></div>
-    <span class="conn connecting" id="conn">正在連線…</span>
-    <button class="btn btn-purple btn-sm" id="openProj" type="button">📽 投影模式</button>
-    <a class="btn btn-sm" id="csv" href="#">⬇ 匯出CSV</a>
-    <button class="btn btn-sm" id="manage" type="button">⚙ 課堂管理</button>
-    <button class="btn btn-ghost btn-sm logout" type="button">登出</button>
-  </header>
+<body class="t-body">
+<header class="t-top">
+  <div class="t-brand">🔍 教師控制台 <small id="clsLine"></small></div>
+  <span class="t-online" id="online"></span>
+  <span class="spacer"></span>
+  <button class="t-btn proj" id="openProj" type="button">📽 開啟投影畫面</button>
+  <button class="t-btn" id="more" type="button">⋯</button>
+</header>
 
-  <nav class="stagebar" id="stagebar" aria-label="課堂階段"></nav>
+<main class="t-main">
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <p class="where" id="where"></p>
 
-  <main class="dash">
-    <section class="col">
-      <div class="panel">
-        <h2>🎬 故事控制 <span class="pill pill-gray" id="sceneNo"></span></h2>
-        <div id="storyPreview" class="story-preview"></div>
-        <div class="story-ctrls">
-          <button class="btn btn-sm" data-act="prevScene" type="button">⏮ 上一幕</button>
-          <button class="btn btn-teal btn-sm" data-act="play" type="button">▶ 播放</button>
-          <button class="btn btn-sm" data-act="pause" type="button">⏸ 暫停</button>
-          <button class="btn btn-sm" data-act="replay" type="button">🔁 重播</button>
-          <button class="btn btn-sm" data-act="nextScene" type="button">下一幕 ⏭</button>
-        </div>
-        <p class="muted small">故事不會自動跳到下一個階段；學生題目需另外開放。</p>
-      </div>
-      <div class="panel" id="cluePanel"></div>
-      <div class="panel" id="special"></div>
-      <div class="panel" id="promptPanel"></div>
-    </section>
+  <section class="now">
+    <h1 id="title"></h1>
+    <div class="say" id="sayBox"><b>老師做甚麼</b><p id="say"></p></div>
+    <div class="expect" id="expectBox"><b>預期答案（只有老師看到）</b><p id="expect"></p></div>
+  </section>
 
-    <section class="col">
-      <div class="panel">
-        <h2>❓ 題目控制</h2>
-        <div id="qList"></div>
-      </div>
-      <div class="panel">
-        <h2>📝 學生答案 <select id="viewQ" class="qsel" aria-label="選擇題目"></select></h2>
-        <div id="answers"></div>
-      </div>
-    </section>
+  <div class="nav">
+    <button class="prev" id="prev" type="button">⬅ 上一步</button>
+    <button class="next" id="next" type="button"><span id="nextLabel">下一步 ➡</span><small id="nextTitle"></small></button>
+  </div>
 
-    <section class="col">
-      <div class="panel">
-        <h2>📒 嫌疑人調查狀態</h2>
-        <p class="muted small">只供查看，教師不能改變學生的排除結果。按小組查看詳細資料。</p>
-        <div id="groupStatus"></div>
-      </div>
-      <div class="panel notes" id="notes"></div>
-    </section>
-  </main>
-</div>
+  <section class="students" id="students"></section>
+</main>
 <script src="/js/common.js"></script>
-<script src="/js/scenes.js"></script>
 <script src="/js/teacher.js"></script>
 </body>
 </html>

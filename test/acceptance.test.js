@@ -181,14 +181,14 @@ test('11. 多部 iPad 同時連線（8組同時排除及提交）', async () => 
   for (let g = 1; g <= 8; g++) toks.push((await req('POST', '/api/join', { body: { group: g } })).json.token);
   const streams = toks.map(t => sse('/api/student/stream?t=' + encodeURIComponent(t)));
   await Promise.all(streams.map(s => s.waitFor(() => true)));
-  await act('openQuestion', { qid: 'q3' });
-  await Promise.all(streams.map(s => s.waitFor(x => x.question && x.question.id === 'q3' && x.question.status === 'open')));
+  await act('openQuestion', { qid: 'q5' });
+  await Promise.all(streams.map(s => s.waitFor(x => x.question && x.question.id === 'q5' && x.question.status === 'open')));
   await Promise.all(toks.map((t, i) => Promise.all([
-    req('POST', '/api/student/answer', { headers: { 'X-Group-Token': t }, body: { questionId: 'q3', answer: { choice: i % 2 ? 'yes' : 'no' }, reason: '組' + (i + 1) } }),
+    req('POST', '/api/student/answer', { headers: { 'X-Group-Token': t }, body: { questionId: 'q5', answer: { choice: i % 2 ? 'yes' : 'no' } } }),
     req('POST', '/api/student/eliminate', { headers: { 'X-Group-Token': t }, body: { suspectId: (i % 8) + 1, eliminated: true } }),
   ])));
   const t = await req('GET', `/api/teacher/session/${code}/state`, { cookie });
-  assert.equal(t.json.groups.filter(g => g.answers.q3).length, 8);
+  assert.equal(t.json.groups.filter(g => g.answers.q5).length, 8);
   assert.equal(t.json.groups.filter(g => g.online > 0).length, 8);
   streams.forEach(s => s.close());
 });
@@ -255,6 +255,76 @@ test('8 + 12. 重新整理／伺服器重新啟動後，狀態完整恢復', asy
   assert.ok(r.json.groups[0].answers.q2);
 });
 
+test('課堂流程：按步驟前進及後退，狀態一致', async () => {
+  const lesson = (await req('GET', '/api/teacher/lesson', { cookie })).json;
+  const n = lesson.steps.length;
+  const st = async () => (await req('GET', '/api/student/state', { headers: { 'X-Group-Token': tok1 } })).json;
+  // 找出題目2開放的步驟
+  const i2 = lesson.steps.findIndex(x => x.q === 'q2' && x.qMode === 'open');
+  await act('goStep', { step: i2 });
+  let v = await st();
+  assert.equal(v.question.id, 'q2'); assert.equal(v.question.status, 'open');
+  assert.equal(v.stage.clue.text, '小偷沒有曲面。');
+  assert.deepEqual(v.clues, ['沒有曲面']);
+  // 下一步：作答關閉
+  await act('goStep', { step: i2 + 1 });
+  v = await st();
+  assert.equal(v.question.status, 'closed');
+  // 退回第1步：線索收回
+  await act('goStep', { step: 0 });
+  v = await st();
+  assert.equal(v.stage.clue, null); assert.deepEqual(v.clues, []); assert.equal(v.question, null);
+  // 最後一步之前不會公布小偷
+  const ic = lesson.steps.findIndex(x => x.culprit);
+  await act('goStep', { step: ic - 1 });
+  assert.equal((await st()).culprit, null);
+  await act('goStep', { step: ic });
+  assert.equal((await st()).culprit.name, '三角柱');
+  assert.equal((await act('goStep', { step: n })).status, 400);
+  // 公布掃描結果一步：自動顯示各組所選問題的結果
+  const i6 = lesson.steps.findIndex(x => x.q === 'q6' && x.qMode === 'open');
+  await act('goStep', { step: i6 });
+  await req('POST', '/api/student/answer', { headers: { 'X-Group-Token': tok1 }, body: { questionId: 'q6', answer: { choice: 'A' } } });
+  assert.deepEqual((await st()).scan, [], '未到公布一步前不顯示');
+  await act('goStep', { step: i6 + 1 });
+  assert.deepEqual((await st()).scan.map(x => x.reply), ['2個']);
+});
+
+test('口頭題目（題目1、3、8）只在投影顯示，學生 iPad 不顯示亦不能作答；所有題目不需寫原因', async () => {
+  const lesson = (await req('GET', '/api/teacher/lesson', { cookie })).json;
+  for (const qid of ['q1', 'q3', 'q8']) {
+    const q = lesson.questions.find(x => x.id === qid);
+    assert.equal(q.type, 'oral');
+    await act('openQuestion', { qid });
+    const v = (await req('GET', '/api/student/state', { headers: { 'X-Group-Token': tok1 } })).json;
+    assert.equal(v.question, null, 'iPad 不顯示口頭題目');
+    const p = sse(`/api/project/${code}/stream`, cookie);
+    const pv = await p.waitFor(() => true);
+    assert.equal(pv.question.id, qid, '投影顯示口頭題目');
+    p.close();
+    const r = await req('POST', '/api/student/answer', { headers: { 'X-Group-Token': tok1 }, body: { questionId: qid, answer: { text: 'x' } } });
+    assert.equal(r.status, 409);
+  }
+  assert.ok(lesson.questions.every(q => !q.withReason && !q.frames));
+});
+
+test('免費雲端服務重新啟動並清空資料後：教師及學生登入仍然有效', async () => {
+  const b1 = (await req('GET', '/api/student/state', { headers: { 'X-Group-Token': tok1 } })).json.boot;
+  await stop();
+  require('node:fs').rmSync(DATA, { force: true }); // 模擬資料被清空
+  await start();
+  const v = await req('GET', '/api/student/state', { headers: { 'X-Group-Token': tok1 } });
+  assert.equal(v.status, 200, '學生不用重新加入');
+  assert.notEqual(v.json.boot, b1, '瀏覽器可偵測伺服器已重新啟動');
+  const t = await req('GET', `/api/teacher/session/${code}/state`, { cookie });
+  assert.equal(t.status, 200, '教師不用重新登入');
+  assert.equal(t.json.step, null);
+  // 偽造或竄改的憑證無效
+  const bad = tok1.replace(/^\d+/, '2');
+  assert.equal((await req('GET', '/api/student/state', { headers: { 'X-Group-Token': bad } })).status, 401);
+  assert.equal((await req('GET', `/api/teacher/session/${code}/state`, { cookie: 'gd_teacher=9999999999999.xxxx' })).status, 401);
+});
+
 test('15. 立體圖形資料符合數學定義', async () => {
   const { suspects } = (await req('GET', '/api/suspects')).json;
   const n = { 三角形: 3, 四邊形: 4, 五邊形: 5 };
@@ -286,7 +356,8 @@ test('重設及清除資料', async () => {
   assert.equal((await req('GET', '/api/student/state', { headers: { 'X-Group-Token': tok1 } })).status, 200, '重設後學生不用重新加入');
   const d = await req('DELETE', `/api/teacher/session/${code}`, { cookie });
   assert.equal(d.status, 200);
-  assert.equal((await req('GET', '/api/student/state', { headers: { 'X-Group-Token': tok1 } })).status, 401, '清除後學生需重新選組');
+  const after = await req('GET', '/api/student/state', { headers: { 'X-Group-Token': tok1 } });
+  assert.ok(after.json.elims.every(x => !x), '清除後資料歸零');
   assert.equal((await req('GET', `/api/teacher/session/${code}/state`, { cookie })).status, 200, '清除後課堂仍然存在');
   assert.equal((await req('POST', '/api/join', { body: { group: 1 } })).status, 200);
 });

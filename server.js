@@ -27,6 +27,12 @@ if (!TEACHER_PASSWORD || TEACHER_PASSWORD.length < 6) {
   console.warn('\n⚠️  未設定 TEACHER_PASSWORD（最少6個字元），本次臨時教師密碼：' + TEACHER_PASSWORD + '\n');
 }
 const TEACHER_TTL = 12 * 3600 * 1000;
+// 登入憑證以 HMAC 簽署（不用儲存在伺服器），伺服器重新啟動後仍然有效
+const SIGN_KEY = crypto.createHash('sha256').update('gd-sign:' + TEACHER_PASSWORD).digest();
+const sign = v => crypto.createHmac('sha256', SIGN_KEY).update(v).digest('base64url').slice(0, 32);
+const safeEq = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+// 每次伺服器啟動有不同編號，讓瀏覽器知道伺服器曾經重新啟動
+const BOOT_ID = crypto.randomBytes(6).toString('hex');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 function loadDotEnv(file) {
@@ -56,7 +62,7 @@ const lesson = () => db.sessions[CODE];
 // ---------- 清除過期的教師登入 ----------
 function purgeOld() {
   const now = Date.now();
-  for (const [t, exp] of Object.entries(db.teacherTokens)) if (exp < now) delete db.teacherTokens[t];
+  db.teacherTokens = {};
   store.save();
 }
 purgeOld();
@@ -78,9 +84,9 @@ function onlineChecker(code) {
   return g => { let n = 0; for (const c of set) if (c.role === 'student' && c.group === g) n++; return n; };
 }
 function viewFor(s, c) {
-  if (c.role === 'student') return S.studentView(s, c.group);
-  if (c.role === 'projector') return S.projectorView(s);
-  return S.teacherView(s, onlineChecker(s.code));
+  const v = c.role === 'student' ? S.studentView(s, c.group) : c.role === 'projector' ? S.projectorView(s) : S.teacherView(s, onlineChecker(s.code));
+  v.boot = BOOT_ID;
+  return v;
 }
 function send(c, event, data) {
   try { c.res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch (_) { /* 連線已中斷 */ }
@@ -155,18 +161,18 @@ function sameOrigin(req) {
 function teacherAuthed(req) {
   const t = cookies(req).gd_teacher;
   if (!t) return false;
-  const exp = db.teacherTokens[t];
-  if (!exp || exp < Date.now()) return false;
-  return true;
+  const [exp, sig] = t.split('.');
+  if (!exp || !sig || !safeEq(sig, sign('t.' + exp))) return false;
+  return Number(exp) > Date.now();
 }
 function studentFromToken(token) {
   if (!token || typeof token !== 'string') return null;
-  const [code] = token.split('.');
-  const s = db.sessions[code];
-  if (!s) return null;
-  const group = s.tokens[token];
-  if (!group) return null;
-  return { s, group: String(group) };
+  const [g, nonce, sig] = token.split('.');
+  if (!g || !nonce || !sig || !safeEq(sig, sign(`s.${g}.${nonce}`))) return null;
+  const s = lesson();
+  const n = parseInt(g, 10);
+  if (!(n >= 1 && n <= s.groupCount)) return null;
+  return { s, group: String(n) };
 }
 
 // 登入嘗試限制
@@ -243,8 +249,8 @@ async function handle(req, res) {
     const code = CODE;
     const g = parseInt(b.group, 10);
     if (!(g >= 1 && g <= s.groupCount)) return json(res, 400, { error: '小組編號不正確' });
-    const token = `${code}.${crypto.randomBytes(18).toString('base64url')}`;
-    s.tokens[token] = String(g);
+    const nonce = crypto.randomBytes(12).toString('base64url');
+    const token = `${g}.${nonce}.${sign(`s.${g}.${nonce}`)}`;
     s.groups[String(g)] ||= { joinedAt: Date.now(), lastSeen: Date.now() };
     s.rev++;
     store.save();
@@ -262,7 +268,7 @@ async function handle(req, res) {
     s.groups[group].lastSeen = Date.now();
 
     if (p === '/api/student/stream' && method === 'GET') return openStream(req, res, s.code, 'student', group);
-    if (p === '/api/student/state' && method === 'GET') return json(res, 200, S.studentView(s, group));
+    if (p === '/api/student/state' && method === 'GET') return json(res, 200, { ...S.studentView(s, group), boot: BOOT_ID });
 
     if (p === '/api/student/eliminate' && method === 'POST') {
       const b = await readBody(req);
@@ -306,16 +312,12 @@ async function handle(req, res) {
     const real = Buffer.from(TEACHER_PASSWORD);
     const ok = given.length === real.length && crypto.timingSafeEqual(given, real);
     if (!ok) { attempts.get(ip).push(Date.now()); return json(res, 401, { error: '密碼不正確' }); }
-    const t = crypto.randomBytes(32).toString('base64url');
-    db.teacherTokens[t] = Date.now() + TEACHER_TTL;
-    store.save();
+    const exp = String(Date.now() + TEACHER_TTL);
+    const t = `${exp}.${sign('t.' + exp)}`;
     const cookie = `gd_teacher=${t}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${TEACHER_TTL / 1000}${isHttps(req) ? '; Secure' : ''}`;
     return json(res, 200, { ok: true }, { 'Set-Cookie': cookie });
   }
   if (p === '/api/teacher/logout' && method === 'POST') {
-    const t = cookies(req).gd_teacher;
-    if (t) delete db.teacherTokens[t];
-    store.save();
     return json(res, 200, { ok: true }, { 'Set-Cookie': 'gd_teacher=; HttpOnly; Path=/; Max-Age=0' });
   }
 
@@ -349,7 +351,7 @@ async function handle(req, res) {
         return json(res, 200, { ok: true });
       }
       if (sub === '/stream') return openStream(req, res, code, 'teacher');
-      if (sub === '/state') return json(res, 200, S.teacherView(s, onlineChecker(code)));
+      if (sub === '/state') return json(res, 200, { ...S.teacherView(s, onlineChecker(code)), boot: BOOT_ID });
       if (sub === '/action' && method === 'POST') {
         const b = await readBody(req);
         const err = S.applyTeacherAction(s, b);

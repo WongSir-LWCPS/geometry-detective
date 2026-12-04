@@ -24,8 +24,10 @@
     const q = P.question;
     if (q) {
       const opts = q.options && q.type !== 'multi' && q.type !== 'report' ? `<div class="opts">${q.options.map(o => `<span>${q.type === 'scan' ? esc(o.id) + '. ' : ''}${esc(o.text)}</span>`).join('')}</div>` : '';
-      side += `<div class="pcard q"><span class="lbl">❓ 題目${q.no} ${q.status === 'open' ? '· 作答中' : q.status === 'closed' ? '· 作答已結束' : ''}</span><div class="qtext">${esc(q.prompt)}</div>${opts}
-        ${q.status !== 'idle' ? `<div class="progress">已提交：${P.progress.submitted} / ${P.progress.joined} 組</div>` : ''}</div>`;
+      const oral = q.type === 'oral';
+      const lbl = oral ? '🗣️ 口頭回答' : q.status === 'open' ? '📱 iPad 作答中' : '作答已結束';
+      side += `<div class="pcard q"><span class="lbl">❓ 題目${q.no} · ${lbl}</span><div class="qtext">${esc(q.prompt)}</div>${oral ? '' : opts}
+        ${!oral && q.status !== 'idle' ? `<div class="progress">已提交：${P.progress.submitted} / ${P.progress.joined} 組</div>` : ''}</div>`;
       if (q.revealed && q.correct) {
         const names = q.correct.choices ? q.correct.choices.map(id => (q.options.find(o => o.id === id) || {}).text).join('、') + '<br>' : '';
         side += `<div class="pcard reveal"><span class="lbl">📢 參考答案</span>${names}${esc(q.correct.text)}</div>`;

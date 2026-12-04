@@ -2,16 +2,14 @@ services:
   - type: web
     name: geometry-detective
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: "echo 'no build needed'"
     startCommand: node server.js
     healthCheckPath: /api/health
     envVars:
       - key: TEACHER_PASSWORD
         sync: false
-      - key: DATA_FILE
-        value: /var/data/db.json
-    disk:
-      name: data
-      mountPath: /var/data
-      sizeGB: 1
+      - key: CLASS_NAME
+        value: 2C
+      - key: GROUP_COUNT
+        value: "8"

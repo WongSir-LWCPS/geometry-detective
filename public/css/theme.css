@@ -177,3 +177,12 @@ fieldset:disabled .choice, fieldset:disabled .helper { opacity: .6; }
   .choice { min-width: 0; }
   .book-hint::before, .book-hint::after { display: none; }
 }
+
+.oral-hint { text-align: center; font-size: 1.35rem; font-weight: 800; color: #5b2cc9; background: #f1eaff; border-radius: 16px; padding: 14px; margin: 18px auto 0; max-width: 620px; }
+.pick-hint { text-align: center; color: #6b5a8a; font-weight: 800; margin: -6px 0 10px; }
+
+.join-row input {
+  font: inherit; font-size: 1.8rem; font-weight: 900; color: var(--ink-p); background: #fff; border: 3px solid #cbb8f5; border-radius: 12px;
+  padding: .25em .6em; min-height: 58px; width: 100%; text-align: center;
+}
+.join-row input:focus { outline: 3px solid var(--gold-2); }

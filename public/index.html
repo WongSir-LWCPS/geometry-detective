@@ -21,7 +21,7 @@
     <h2>小偵探集合！</h2>
     <div class="join-row">
       <label for="group">小組編號</label>
-      <select id="group" required><option value="">請選擇…</option></select>
+      <input id="group" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="例如：1" required>
     </div>
     <button class="btn-teal3d" id="enter" type="submit" disabled>▶ 開始調查</button>
     <p class="join-err" id="err" role="alert"></p>

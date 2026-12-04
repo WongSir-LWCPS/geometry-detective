@@ -113,13 +113,12 @@
 
   // ---------- 主要區域 ----------
   const draftKey = qid => `gd_draft_${me.group}_${qid}`;
-  const emptyDraft = () => ({ choice: null, choices: [], evidence: [], text: '', reason: '' });
-  const fromAnswer = a => ({ choice: a.answer.choice || null, choices: a.answer.choices || [], evidence: a.answer.evidence || [], text: a.answer.text || '', reason: a.reason || '' });
+  const emptyDraft = () => ({ choice: null, choices: [] });
+  const fromAnswer = a => ({ choice: a.answer.choice || null, choices: a.answer.choices || [] });
   function sameAsSubmitted(q, d, a) {
     if (!a) return false;
     const x = fromAnswer(a);
-    return JSON.stringify([x.choice, x.choices.slice().sort(), x.evidence.slice().sort(), x.text.trim(), x.reason.trim()]) ===
-      JSON.stringify([d.choice, d.choices.slice().sort(), d.evidence.slice().sort(), d.text.trim(), q.withReason ? d.reason.trim() : '']);
+    return x.choice === d.choice && JSON.stringify(x.choices.slice().sort()) === JSON.stringify(d.choices.slice().sort());
   }
   const cleanTitle = t => t.replace(/^[^一-鿿]+/, '');
 
@@ -165,6 +164,15 @@
 
   function renderQuestion(box, q) {
     const a = state.myAnswer;
+    let h = '';
+    if (q.type === 'oral') {
+      h += `<div class="q-status"><span class="pill" style="background:#e9ddff;color:#3b1d94">🗣️ 口頭回答</span></div><h2 class="q-title">${esc(q.prompt)}</h2>`;
+      if (q.figure === 'mud') h += '<div class="q-figure"><div class="mud" role="img" aria-label="四邊形泥印"></div></div>';
+      h += '<p class="oral-hint">請和組員討論，準備舉手說出你的答案和原因。</p>';
+      if (q.revealed && q.correct) h += `<div class="reveal"><b>📢 探長公布：</b><br>${esc(q.correct.text)}</div>`;
+      box.innerHTML = h + extras();
+      return;
+    }
     if (draftQ !== q.id) {
       draftQ = q.id;
       draft = loadJSON(draftKey(q.id), null) || (a ? fromAnswer(a) : emptyDraft());
@@ -172,29 +180,18 @@
     const d = draft;
     const open = q.status === 'open';
     const ch = (attr, id, on, text, cls = '') => `<button type="button" class="choice ${cls}" ${attr}="${esc(id)}" aria-pressed="${on}">${esc(text)}</button>`;
-    let h = `<div class="q-status">${open ? '<span class="pill pill-teal" style="background:#d8f5ef;color:#0f766e">● 正在作答</span>' : q.status === 'idle' ? '<span class="pill" style="background:#ece6f7;color:#5b4a7a">未開放作答</span>' : '<span class="pill" style="background:#fde2e7;color:#be123c">作答已關閉</span>'}</div>`;
+    h += `<div class="q-status">${open ? '<span class="pill" style="background:#d8f5ef;color:#0f766e">● 正在作答</span>' : q.status === 'idle' ? '<span class="pill" style="background:#ece6f7;color:#5b4a7a">未開放作答</span>' : '<span class="pill" style="background:#fde2e7;color:#be123c">作答已結束</span>'}</div>`;
     h += `<h2 class="q-title">${esc(q.prompt)}</h2>`;
     if (q.figure === 'mud') h += '<div class="q-figure"><div class="mud" role="img" aria-label="四邊形泥印"></div></div>';
     h += `<fieldset ${open ? '' : 'disabled'}>`;
     if (q.type === 'tf') h += `<div class="choices">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, o.text)).join('')}</div>`;
-    if (q.type === 'multi') h += `<div class="choices">${q.options.map(o => ch('data-multi', o.id, d.choices.includes(o.id), o.text, 'multi small')).join('')}</div>`;
+    if (q.type === 'multi') h += `<p class="pick-hint">可以選多於一個</p><div class="choices">${q.options.map(o => ch('data-multi', o.id, d.choices.includes(o.id), o.text, 'multi')).join('')}</div>`;
     if (q.type === 'scan') h += `<div class="choices left">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, `${o.id}. ${o.text}`, 'small')).join('')}</div>`;
-    if (q.type === 'report') {
-      h += `<div class="sub-h">① 小偷是誰？</div><div class="choices left">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, o.text, 'small')).join('')}</div>
-        <div class="sub-h">② 有甚麼證據？（可選多項）</div><div class="choices left">${q.evidence.map(e => ch('data-ev', e.id, d.evidence.includes(e.id), e.text, 'multi small')).join('')}</div>`;
-    }
-    const field = q.type === 'text' ? 'text' : 'reason';
-    if (q.type === 'text' || q.withReason) {
-      h += `<div class="reason-label">${q.type === 'text' ? '寫下你的想法' : '說說你的理由'}</div>
-        <textarea class="reason-box" data-f="${field}" maxlength="200" rows="2" placeholder="${esc((q.frames || [])[0] || '我認為……，因為……')}">${esc(d[field])}</textarea>
-        <div class="helpers">${(q.frames || []).map(f => `<button type="button" class="helper frame" data-ins="${esc(f)}">${esc(f)}</button>`).join('')}${(q.words || []).map(w => `<button type="button" class="helper" data-ins="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
-    }
+    if (q.type === 'report') h += `<div class="choices">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, o.text)).join('')}</div>`;
     h += '</fieldset>';
     if (open) h += '<div class="submit-wrap"><button type="button" class="btn-teal3d" id="submitBtn">➤ 提交答案</button></div>';
     h += '<div id="ansMsg"></div>';
-    if (q.revealed && q.correct) {
-      h += `<div class="reveal"><b>📢 探長公布：</b><br>${esc(q.correct.text)}</div>`;
-    }
+    if (q.revealed && q.correct) h += `<div class="reveal"><b>📢 探長公布：</b><br>${esc(q.correct.text)}</div>`;
     h += extras();
     box.innerHTML = h;
     updateMsg();
@@ -206,7 +203,7 @@
     if (!box || !q) return;
     const a = state.myAnswer;
     if (flash && flash.q === q.id && flash.err) { box.innerHTML = `<div class="msg-err">${esc(flash.err)}</div>`; return; }
-    if (!a) { box.innerHTML = q.status === 'closed' ? '<div class="msg-warn">你們沒有提交這題的答案。</div>' : ''; return; }
+    if (!a) { box.innerHTML = ''; return; }
     if (q.status === 'open' && !sameAsSubmitted(q, draft, a)) box.innerHTML = '<div class="msg-warn">✏️ 你修改了答案，記得再按「提交答案」。</div>';
     else box.innerHTML = `<div class="msg-ok">✅ 答案已成功提交！${q.status === 'open' ? '<br><small>探長關閉題目前，你仍可以修改答案。</small>' : ''}</div>`;
   }
@@ -224,16 +221,6 @@
     } else if (t.dataset.single) {
       draft.choice = t.dataset.single;
       $$('[data-single]', main).forEach(b => b.setAttribute('aria-pressed', String(b === t)));
-    } else if (t.dataset.ev) {
-      const id = t.dataset.ev;
-      draft.evidence = draft.evidence.includes(id) ? draft.evidence.filter(x => x !== id) : draft.evidence.concat(id);
-      t.setAttribute('aria-pressed', String(draft.evidence.includes(id)));
-    } else if (t.dataset.ins) {
-      const ta = $('textarea.reason-box', main);
-      if (!ta) return;
-      const pos = document.activeElement === ta && typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length;
-      ta.value = (ta.value.slice(0, pos) + t.dataset.ins + ta.value.slice(pos)).slice(0, 200);
-      draft[ta.dataset.f] = ta.value;
     } else if (t.id === 'submitBtn') {
       return submit();
     } else return;
@@ -241,25 +228,16 @@
     flash = null;
     updateMsg();
   });
-  main.addEventListener('input', e => {
-    const ta = e.target.closest('textarea');
-    if (!ta || !draft || !state.question) return;
-    draft[ta.dataset.f] = ta.value;
-    saveJSON(draftKey(state.question.id), draft);
-    flash = null;
-    updateMsg();
-  });
-
   let submitting = false;
   async function submit() {
     if (submitting) return;
     const q = state.question, d = draft;
-    const answer = q.type === 'text' ? { text: d.text } : q.type === 'multi' ? { choices: d.choices } : q.type === 'report' ? { choice: d.choice, evidence: d.evidence } : { choice: d.choice };
+    const answer = q.type === 'multi' ? { choices: d.choices } : { choice: d.choice };
     submitting = true;
     const btn = $('#submitBtn');
     if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
     try {
-      const r = await api('/api/student/answer', { method: 'POST', headers: H, body: { questionId: q.id, answer, reason: d.reason, clientId: Math.random().toString(36).slice(2) + Date.now() } });
+      const r = await api('/api/student/answer', { method: 'POST', headers: H, body: { questionId: q.id, answer, clientId: Math.random().toString(36).slice(2) + Date.now() } });
       flash = null;
       state.myAnswer = r.answer;
       try { localStorage.removeItem(draftKey(q.id)); } catch (_) {}
@@ -279,12 +257,25 @@
 
   function kicked() {
     localStorage.removeItem('gd_student');
+    try { localStorage.removeItem(LKEY); localStorage.removeItem(PKEY); } catch (_) {}
     location.replace('/?new=1&msg=' + encodeURIComponent('老師已重設課堂，請重新選擇組別。'));
   }
 
   // ---------- 即時連線 ----------
+  // 伺服器重新啟動後（資料消失），自動補回本組的特徵簿排除狀態
+  const LKEY = 'gd_last_' + me.group;
+  function recoverAfterRestart(s) {
+    const saved = loadJSON(LKEY, null);
+    if (saved && saved.boot && saved.boot !== s.boot && s.elims.every(x => !x) && Array.isArray(saved.elims) && saved.elims.some(x => x)) {
+      saved.elims.forEach((v, i) => { if (v && suspects[i]) pending[suspects[i].id] = true; });
+      saveJSON(PKEY, pending);
+      flushPending();
+    }
+  }
+
   function onState(s) {
     const prevQ = state && state.question && state.question.id;
+    recoverAfterRestart(s);
     state = s;
     if (!s.question || s.question.id !== prevQ) flash = null;
     if ($('#bookView').classList.contains('hidden')) seenQ = qSig();
@@ -293,6 +284,7 @@
     renderBook();
     renderMain(false);
     updateNewQ();
+    saveJSON(LKEY, { boot: s.boot, elims: elims() });
   }
 
   api('/api/suspects').then(r => {
