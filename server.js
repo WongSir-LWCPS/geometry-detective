@@ -20,7 +20,6 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'db.json
 // 只有一節固定課堂（不需要課堂代碼）
 const CODE = 'LESSON';
 const CLASS_NAME = process.env.CLASS_NAME || '2C';
-const GROUP_COUNT = Math.min(Math.max(parseInt(process.env.GROUP_COUNT, 10) || 8, 1), 16);
 let TEACHER_PASSWORD = process.env.TEACHER_PASSWORD || '';
 if (!TEACHER_PASSWORD || TEACHER_PASSWORD.length < 6) {
   TEACHER_PASSWORD = crypto.randomBytes(4).toString('hex');
@@ -48,14 +47,13 @@ const db = store.data;
 
 // ---------- 固定課堂 ----------
 function freshLesson() {
-  const s = S.createSession({}, { className: CLASS_NAME, groupCount: GROUP_COUNT });
+  const s = S.createSession({}, { className: CLASS_NAME });
   s.code = CODE;
   return s;
 }
 for (const k of Object.keys(db.sessions)) if (k !== CODE) delete db.sessions[k]; // 舊版本的多課堂資料
 if (!db.sessions[CODE]) db.sessions[CODE] = freshLesson();
 db.sessions[CODE].className = CLASS_NAME;
-db.sessions[CODE].groupCount = GROUP_COUNT;
 store.save();
 const lesson = () => db.sessions[CODE];
 
@@ -167,12 +165,12 @@ function teacherAuthed(req) {
 }
 function studentFromToken(token) {
   if (!token || typeof token !== 'string') return null;
-  const [g, nonce, sig] = token.split('.');
-  if (!g || !nonce || !sig || !safeEq(sig, sign(`s.${g}.${nonce}`))) return null;
-  const s = lesson();
-  const n = parseInt(g, 10);
-  if (!(n >= 1 && n <= s.groupCount)) return null;
-  return { s, group: String(n) };
+  const [g64, nonce, sig] = token.split('.');
+  if (!g64 || !nonce || !sig || !safeEq(sig, sign(`s.${g64}.${nonce}`))) return null;
+  let name;
+  try { name = Buffer.from(g64, 'base64url').toString('utf8'); } catch (_) { return null; }
+  if (!name || S.cleanGroupName(name) !== name) return null;
+  return { s: lesson(), group: name };
 }
 
 // 登入嘗試限制
@@ -206,20 +204,21 @@ function fmtTime(ms) {
 }
 function exportCsv(s) {
   const rows = [['班別', '小組', '題目編號', '題目', '答案', '原因', '首次提交時間', '最後修改時間']];
-  for (let g = 1; g <= s.groupCount; g++) {
+  const names = S.groupNames(s);
+  for (const g of names) {
     for (const q of L.QUESTIONS) {
-      const a = (s.answers[String(g)] || {})[q.id];
+      const a = (s.answers[g] || {})[q.id];
       if (!a) continue;
-      rows.push([s.className, `第${g}組`, `題目${q.no}`, q.prompt, S.formatAnswer(q, a), a.reason, fmtTime(a.firstAt), fmtTime(a.updatedAt)]);
+      rows.push([s.className, S.groupLabel(g), `題目${q.no}`, q.prompt, S.formatAnswer(q, a), a.reason, fmtTime(a.firstAt), fmtTime(a.updatedAt)]);
     }
   }
   rows.push([]);
   rows.push(['嫌疑人特徵簿狀態', '小組', '仍有嫌疑', '保留', '已排除']);
-  for (let g = 1; g <= s.groupCount; g++) {
-    const el = s.elims[String(g)] || S.blankElims();
+  for (const g of names) {
+    const el = s.elims[g] || S.blankElims();
     const keep = L.SUSPECTS.filter((x, i) => !el[i]).map(x => x.name).join('、');
     const out = L.SUSPECTS.filter((x, i) => el[i]).map(x => x.name).join('、');
-    rows.push(['', `第${g}組`, `${el.filter(x => !x).length} / 8`, keep, out]);
+    rows.push(['', S.groupLabel(g), `${el.filter(x => !x).length} / 8`, keep, out]);
   }
   return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
 }
@@ -240,22 +239,23 @@ async function handle(req, res) {
   let m;
   if (p === '/api/info' && method === 'GET') {
     const s = lesson();
-    return json(res, 200, { className: s.className, groupCount: s.groupCount });
+    return json(res, 200, { className: s.className });
   }
 
   if (p === '/api/join' && method === 'POST') {
     const b = await readBody(req);
     const s = lesson();
-    const code = CODE;
-    const g = parseInt(b.group, 10);
-    if (!(g >= 1 && g <= s.groupCount)) return json(res, 400, { error: '小組編號不正確' });
+    const name = S.cleanGroupName(b.group);
+    if (!name) return json(res, 400, { error: '請輸入組別名稱' });
+    if (!s.groups[name] && Object.keys(s.groups).length >= 40) return json(res, 400, { error: '組別太多，請問老師' });
+    const g64 = Buffer.from(name, 'utf8').toString('base64url');
     const nonce = crypto.randomBytes(12).toString('base64url');
-    const token = `${g}.${nonce}.${sign(`s.${g}.${nonce}`)}`;
-    s.groups[String(g)] ||= { joinedAt: Date.now(), lastSeen: Date.now() };
+    const token = `${g64}.${nonce}.${sign(`s.${g64}.${nonce}`)}`;
+    s.groups[name] ||= { joinedAt: Date.now(), lastSeen: Date.now() };
     s.rev++;
     store.save();
-    broadcast(code);
-    return json(res, 200, { token, code, group: g, className: s.className });
+    broadcast(CODE);
+    return json(res, 200, { token, group: name, label: S.groupLabel(name), className: s.className });
   }
 
   // ===== 學生 =====
@@ -264,7 +264,7 @@ async function handle(req, res) {
     const who = studentFromToken(token);
     if (!who) return json(res, 401, { error: '請重新輸入課堂代碼' });
     const { s, group } = who;
-    s.groups[group] ||= { joinedAt: Date.now() };
+    if (!s.groups[group]) { s.groups[group] = { joinedAt: Date.now() }; broadcast(CODE, true); }
     s.groups[group].lastSeen = Date.now();
 
     if (p === '/api/student/stream' && method === 'GET') return openStream(req, res, s.code, 'student', group);

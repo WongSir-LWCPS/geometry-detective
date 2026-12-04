@@ -101,7 +101,7 @@
       $('#nextTitle').textContent = L.steps[lost].title;
       $('#next').dataset.goto = lost;
     } else if (!st) {
-      $('#where').textContent = `未開始 · iPad 在線 ${online} / ${T.session.groupCount} 組`;
+      $('#where').textContent = `未開始 · 已加入 ${T.groups.length} 組（在線 ${online}）`;
       $('#title').textContent = '請學生用 iPad 輸入組號加入，然後按「開始上課」';
       $('#say').textContent = '建議按「⋯」→「全螢幕」。投影時請確保學生看不到「老師提示」。';
       $('#expectBox').classList.add('hidden');
@@ -110,7 +110,7 @@
       $('#nextLabel').textContent = '▶ 開始上課';
       $('#nextTitle').textContent = '第1步：' + L.steps[0].title;
     } else {
-      $('#where').textContent = `${stageLabel(st.stage)} · 第 ${n + 1} / ${total} 步 · iPad 在線 ${online} / ${T.session.groupCount} 組`;
+      $('#where').textContent = `${stageLabel(st.stage)} · 第 ${n + 1} / ${total} 步 · 已加入 ${T.groups.length} 組（在線 ${online}）`;
       $('#title').textContent = st.title;
       $('#say').textContent = st.say || '';
       $('#expectBox').classList.toggle('hidden', !st.expect);
@@ -124,19 +124,27 @@
     renderStudents(st);
   }
 
+  // 答案旁顯示所選立體圖形
+  function answerHTML(q, a) {
+    const ids = a.answer.choices || (a.answer.choice ? [a.answer.choice] : []);
+    const imgs = ids.map(id => (q.options || []).find(o => o.id === id)).filter(o => o && o.image).map(o => `<img class="ans-img" src="${o.image}" alt="" title="${esc(o.text)}">`).join('');
+    return `${imgs}${esc(a.display)}`;
+  }
+
   // 學生情況：答案（iPad 題目）及各組仍有嫌疑人數
   function renderStudents(st) {
     const q = st && st.q && L.questions.find(x => x.id === st.q);
     let h = '';
     if (q && q.type !== 'oral') {
       const done = T.groups.filter(g => g.answers[q.id]).length;
+      // ans grid
       $('#ansBtnLabel').textContent = `已提交 ${done}/${T.groups.length}`;
       h += `<div class="sub-h">題目${q.no}：${esc(q.prompt)}</div><div class="count"><b>${done}</b> / ${T.groups.length} 組已提交</div>
-        <div class="ans">${T.groups.map(g => { const a = g.answers[q.id]; return `<div><b>第${g.group}組</b> ${a ? esc(a.display) : '<span class="none">未提交</span>'}</div>`; }).join('')}</div>`;
+        <div class="ans">${T.groups.map(g => { const a = g.answers[q.id]; return `<div><b>${esc(g.label)}</b> ${a ? answerHTML(q, a) : '<span class="none">未提交</span>'}</div>`; }).join('')}</div>`;
     } else {
       $('#ansBtnLabel').textContent = '學生情況';
     }
-    h += `<div class="sub-h">📒 各組仍有嫌疑人數</div><div class="groups">${T.groups.map(g => `<span class="${g.joined ? '' : 'off'}">第${g.group}組 <b>${g.remaining}</b></span>`).join('')}</div>`;
+    h += `<div class="sub-h">📒 各組仍有嫌疑人數</div><div class="groups">${T.groups.length ? T.groups.map(g => `<span class="${g.online ? '' : 'off'}">${esc(g.label)} <b>${g.remaining}</b></span>`).join('') : '<span class="off">未有組別加入</span>'}</div>`;
     $('#ansBody').innerHTML = h;
   }
 

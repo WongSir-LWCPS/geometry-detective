@@ -21,7 +21,7 @@
   function loadJSON(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (_) { return d; } }
   function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
 
-  $('#groupBox').textContent = `第${me.group}組`;
+  $('#groupBox').textContent = me.label || me.group;
 
   $('#leave').addEventListener('click', async () => {
     if (await GD.confirm('更換組別？', '你們小組的資料不會被刪除。', '更換組別')) {
@@ -70,7 +70,7 @@
     }
     const txt = `仍有嫌疑：${el.filter(x => !x).length} / ${suspects.length}`;
     $('#count').textContent = txt;
-    $('#bookCount').textContent = txt;
+    $('#bookCount').textContent = state && !state.bookOpen ? '完成重温後開放' : txt;
   }
   $('#grid').addEventListener('click', e => {
     const c = e.target.closest('.card');
@@ -130,12 +130,13 @@
   function renderMain(force) {
     const q = state.question;
     const key = q ? ['q', q.id, q.status, q.revealed, state.myAnswer ? state.myAnswer.updatedAt : 0, state.scan.length, !!state.culprit].join('|')
-      : ['s', state.stage.id, JSON.stringify(state.stage.clue), state.stage.task, state.scan.length, !!state.culprit].join('|');
+      : ['s', state.stage.id, JSON.stringify(state.stage.clue), state.stage.task, state.scan.length, !!state.culprit, state.showShapes].join('|');
     if (!force && key === mainKey) return;
     mainKey = key;
     const box = $('#main');
     if (q) return renderQuestion(box, q);
     draftQ = null;
+    if (state.showShapes) return renderShapes(box);
     renderStage(box);
   }
 
@@ -144,6 +145,13 @@
     if (state.scan.length) h += `<div class="scan-list"><div>📡 掃描結果</div>${state.scan.map(r => `<div>${esc(r.id)}. ${esc(r.text)} → <b>${esc(r.reply)}</b></div>`).join('')}</div>`;
     if (state.culprit) h += `<div class="culprit-banner">🎉 真相大白！小偷就是 ${esc(state.culprit.name)}！</div>`;
     return h;
+  }
+
+  // 重温：8個立體圖形（只有圖形及名稱，特徵由學生口頭說出）
+  function renderShapes(box) {
+    box.innerHTML = `<h2 class="shapes-title">${esc(state.prompt || '各個立體圖形有甚麼特徵？')}</h2>
+      <div class="shapes-grid">${suspects.map(s => `<figure><img src="${s.image}" alt=""><figcaption>${esc(s.name)}</figcaption></figure>`).join('')}</div>
+      <p class="shapes-note">🗣️ 請和組員討論，準備說出它們的特徵。完成後，探長會開放「嫌疑人特徵簿」。</p>`;
   }
 
   function renderStage(box) {
@@ -179,15 +187,16 @@
     }
     const d = draft;
     const open = q.status === 'open';
-    const ch = (attr, id, on, text, cls = '') => `<button type="button" class="choice ${cls}" ${attr}="${esc(id)}" aria-pressed="${on}">${esc(text)}</button>`;
+    const imgOf = id => { const o = (q.options || []).find(x => x.id === id); return o && o.image ? `<img src="${o.image}" alt="">` : ''; };
+    const ch = (attr, id, on, text, cls = '') => { const im = imgOf(id); return `<button type="button" class="choice ${cls}${im ? ' with-img' : ''}" ${attr}="${esc(id)}" aria-pressed="${on}">${im}<span>${esc(text)}</span></button>`; };
     h += `<div class="q-status">${open ? '<span class="pill" style="background:#d8f5ef;color:#0f766e">● 正在作答</span>' : q.status === 'idle' ? '<span class="pill" style="background:#ece6f7;color:#5b4a7a">未開放作答</span>' : '<span class="pill" style="background:#fde2e7;color:#be123c">作答已結束</span>'}</div>`;
     h += `<h2 class="q-title">${esc(q.prompt)}</h2>`;
     if (q.figure === 'mud') h += '<div class="q-figure"><div class="mud" role="img" aria-label="四邊形泥印"></div></div>';
     h += `<fieldset ${open ? '' : 'disabled'}>`;
     if (q.type === 'tf') h += `<div class="choices">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, o.text)).join('')}</div>`;
-    if (q.type === 'multi') h += `<p class="pick-hint">可以選多於一個</p><div class="choices">${q.options.map(o => ch('data-multi', o.id, d.choices.includes(o.id), o.text, 'multi')).join('')}</div>`;
+    if (q.type === 'multi') h += `<p class="pick-hint">可以選多於一個</p><div class="choices img-grid">${q.options.map(o => ch('data-multi', o.id, d.choices.includes(o.id), o.text, 'multi')).join('')}</div>`;
     if (q.type === 'scan') h += `<div class="choices left">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, `${o.id}. ${o.text}`, 'small')).join('')}</div>`;
-    if (q.type === 'report') h += `<div class="choices">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, o.text)).join('')}</div>`;
+    if (q.type === 'report') h += `<div class="choices img-grid">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, o.text)).join('')}</div>`;
     h += '</fieldset>';
     if (open) h += '<div class="submit-wrap"><button type="button" class="btn-teal3d" id="submitBtn">➤ 提交答案</button></div>';
     h += '<div id="ansMsg"></div>';
@@ -281,6 +290,10 @@
     if ($('#bookView').classList.contains('hidden')) seenQ = qSig();
     renderHeader();
     renderKnown();
+    const open = !!s.bookOpen;
+    $('#openBook').disabled = !open;
+    $('#openBook .lbl').textContent = open ? '嫌疑人特徵簿' : '🔒 嫌疑人特徵簿';
+    if (!open && !$('#bookView').classList.contains('hidden')) showBook(false);
     renderBook();
     renderMain(false);
     updateNewQ();

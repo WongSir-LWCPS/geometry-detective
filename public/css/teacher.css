@@ -56,3 +56,5 @@ body.t-body { background: #12093a; color: #fff; display: flex; flex-direction: c
   .c-next { min-width: 220px; }
   .c-btn { min-width: 76px; padding: 4px 8px; }
 }
+.ans-img { width: 34px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 2px; }
+.ans { grid-template-columns: 1fr; }

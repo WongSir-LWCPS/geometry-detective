@@ -19,7 +19,11 @@
     // 中間：題目／口頭提問
     const q = P.question;
     let focus = '';
-    if (q || P.prompt) {
+    if (P.showShapes) {
+      // 重温：8個立體圖形同時在投影及 iPad 顯示
+      focus += `<div class="focus-card shapes-card"><div class="prompt-big">💬 ${esc(P.prompt || '各個立體圖形有甚麼特徵？')}</div>
+        <div class="st-shapes">${(suspects || []).map(s => `<figure><img src="${s.image}" alt=""><figcaption>${esc(s.name)}</figcaption></figure>`).join('')}</div></div>`;
+    } else if (q || P.prompt) {
       focus += '<div class="focus-card">';
       if (q) {
         const oral = q.type === 'oral';
@@ -40,7 +44,7 @@
     if (P.projected) focus += `<div class="proj-ans"><b>🕵️ ${esc(P.projected.label)}：</b>${esc(P.projected.answer)}</div>`;
     const fEl = root.querySelector('.st-focus');
     if (fEl.dataset.html !== focus) { fEl.innerHTML = focus; fEl.dataset.html = focus; }
-    root.classList.toggle('focused', !!(q || P.prompt));
+    root.classList.toggle('focused', !!(q || P.prompt || P.showShapes));
 
     // 證據（場景本身未顯示時）
     const c = P.stage.clue;

@@ -182,7 +182,24 @@ fieldset:disabled .choice, fieldset:disabled .helper { opacity: .6; }
 .pick-hint { text-align: center; color: #6b5a8a; font-weight: 800; margin: -6px 0 10px; }
 
 .join-row input {
-  font: inherit; font-size: 1.8rem; font-weight: 900; color: var(--ink-p); background: #fff; border: 3px solid #cbb8f5; border-radius: 12px;
-  padding: .25em .6em; min-height: 58px; width: 100%; text-align: center;
+  font: inherit; font-size: 1.5rem; font-weight: 900; color: var(--ink-p); background: #fff; border: 3px solid #cbb8f5; border-radius: 12px;
+  padding: .3em .6em; min-height: 58px; width: 100%; text-align: center;
 }
 .join-row input:focus { outline: 3px solid var(--gold-2); }
+
+/* 選擇立體圖形的答案：顯示圖形 */
+.choice.with-img { flex-direction: column; gap: 2px; min-width: 118px; padding: .4em .6em; }
+.choice.with-img::before { position: absolute; top: 8px; left: 8px; }
+.choice.with-img { position: relative; }
+.choice img { width: 84px; height: 64px; object-fit: contain; }
+/* 重温：8個立體圖形 */
+.shapes-title { text-align: center; font-size: 1.9rem; font-weight: 900; color: var(--p-mid); margin: 6px 0 14px; }
+.shapes-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.shapes-grid figure { margin: 0; background: #fff; border: 3px solid #e7cf8f; border-radius: 16px; padding: 8px; text-align: center; }
+.shapes-grid img { width: 100%; height: 110px; object-fit: contain; }
+.shapes-grid figcaption { font-size: 1.35rem; font-weight: 900; color: var(--ink-p); }
+.shapes-note { text-align: center; color: #6b5a8a; font-weight: 800; margin-top: 12px; font-size: 1.1rem; }
+.book-btn:disabled { filter: grayscale(.8); opacity: .6; cursor: not-allowed; }
+@media (max-width: 900px) { .shapes-grid { grid-template-columns: repeat(2, 1fr); } }
+.choices.img-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 640px; margin-left: auto; margin-right: auto; }
+.choices.img-grid .choice { min-width: 0; }

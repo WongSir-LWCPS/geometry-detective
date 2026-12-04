@@ -34,7 +34,7 @@ const stepIs = (T, n) => T.waitForFunction(k => document.querySelector('#where')
   await T.click('#next'); await stepIs(T, 12);
   await T.waitForFunction(() => /第3組\s*6/.test(document.querySelector('#ansBody').textContent), null, { timeout: 30000 });
   console.log('✔ 學生特徵簿自動補回（第3組仍有6位嫌疑），學生不用重新加入');
-  await S.tap('#closeBook');
+  if (await S.isVisible('#closeBook')) await S.tap('#closeBook');
   await S.waitForSelector('#main .evidence-card:has-text("小偷沒有曲面")');
   console.log('✔ 一按即回到原本步驟，學生 iPad 再次顯示證據');
   await b.close(); await stop();

@@ -77,17 +77,20 @@ before(async () => {
 });
 after(async () => { await stop(); });
 
-test('1. 學生不需課堂代碼，選擇組別即可加入', async () => {
+test('1. 學生不需課堂代碼，自行輸入組別名稱加入（不限組數）', async () => {
   code = 'LESSON';
   const info = await req('GET', '/api/info');
-  assert.equal(info.json.groupCount, 8);
   assert.equal(info.json.className, '2C');
   const j1 = await req('POST', '/api/join', { body: { group: 1 } });
   const j2 = await req('POST', '/api/join', { body: { group: 2 } });
   assert.equal(j1.status, 200); assert.equal(j2.status, 200);
   tok1 = j1.json.token; tok2 = j2.json.token;
-  assert.equal((await req('POST', '/api/join', { body: { group: 9 } })).status, 400);
-  assert.equal((await req('POST', '/api/join', { body: { group: 0 } })).status, 400);
+  assert.equal((await req('POST', '/api/join', { body: { group: '   ' } })).status, 400);
+  const blue = await req('POST', '/api/join', { body: { group: '藍鯨組' } });
+  assert.equal(blue.json.label, '藍鯨組');
+  assert.equal(j1.json.label, '第1組');
+  const t = (await req('GET', `/api/teacher/session/LESSON/state`, { cookie })).json;
+  assert.deepEqual(t.groups.map(g => g.label), ['第1組', '第2組', '藍鯨組']);
 });
 
 test('2. 教師開放題目，學生裝置即時顯示', async () => {
@@ -189,7 +192,7 @@ test('11. 多部 iPad 同時連線（8組同時排除及提交）', async () => 
   ])));
   const t = await req('GET', `/api/teacher/session/${code}/state`, { cookie });
   assert.equal(t.json.groups.filter(g => g.answers.q5).length, 8);
-  assert.equal(t.json.groups.filter(g => g.online > 0).length, 8);
+  assert.ok(t.json.groups.filter(g => g.online > 0).length >= 8);
   streams.forEach(s => s.close());
 });
 
@@ -281,6 +284,16 @@ test('課堂流程：按步驟前進及後退，狀態一致', async () => {
   await act('goStep', { step: ic });
   assert.equal((await st()).culprit.name, '三角柱');
   assert.equal((await act('goStep', { step: n })).status, 400);
+  // 重温一步：顯示8個立體圖形；完成後才開放特徵簿
+  const ir = lesson.steps.findIndex(x => x.shapes);
+  await act('goStep', { step: ir - 1 });
+  assert.equal((await st()).bookOpen, false);
+  await act('goStep', { step: ir });
+  v = await st();
+  assert.equal(v.showShapes, true); assert.equal(v.bookOpen, false); assert.equal(v.prompt, '各個立體圖形有甚麼特徵？');
+  await act('goStep', { step: ir + 1 });
+  v = await st();
+  assert.equal(v.showShapes, false); assert.equal(v.bookOpen, true);
   // 公布掃描結果一步：自動顯示各組所選問題的結果
   const i6 = lesson.steps.findIndex(x => x.q === 'q6' && x.qMode === 'open');
   await act('goStep', { step: i6 });
@@ -320,7 +333,7 @@ test('免費雲端服務重新啟動並清空資料後：教師及學生登入�
   assert.equal(t.status, 200, '教師不用重新登入');
   assert.equal(t.json.step, null);
   // 偽造或竄改的憑證無效
-  const bad = tok1.replace(/^\d+/, '2');
+  const bad = Buffer.from('2').toString('base64url') + tok1.slice(tok1.indexOf('.'));
   assert.equal((await req('GET', '/api/student/state', { headers: { 'X-Group-Token': bad } })).status, 401);
   assert.equal((await req('GET', `/api/teacher/session/${code}/state`, { cookie: 'gd_teacher=9999999999999.xxxx' })).status, 401);
 });
