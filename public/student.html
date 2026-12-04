@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>立體圖形偵探社 · 學生版面</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/theme.css">
+</head>
+<body class="theme">
+<div class="bg-layer"></div>
+<div class="banner-offline hidden" id="offline" role="alert">⚠️ 網絡中斷，正在重新連線…（你的操作會在連線後自動儲存）</div>
+
+<!-- 任務及回答（設計 03） -->
+<div class="s-app" id="taskView">
+  <header class="s-top">
+    <span class="title-pill" id="stageTitle">🔍 神秘寶石失竊案</span>
+    <span class="spacer"></span>
+    <span class="conn connecting" id="conn">正在連線…</span>
+    <span class="divider"></span>
+    <span class="group-box" id="groupBox">第?組</span>
+  </header>
+  <div class="task-view">
+    <section class="main-panel cream-panel gold-frame" id="main" aria-live="polite"></section>
+    <aside class="side">
+      <div class="side-panel cream-panel gold-frame">
+        <div class="known-title">📋 已知線索</div>
+        <ul class="known" id="known"></ul>
+      </div>
+      <button class="book-btn" id="openBook" type="button">
+        <img src="/assets/book-icon.svg" alt="">
+        <span class="lbl">嫌疑人特徵簿</span>
+        <span class="cnt" id="bookCount">仍有嫌疑：8 / 8</span>
+      </button>
+      <button class="link-btn" id="leave" type="button">更換組別</button>
+    </aside>
+  </div>
+</div>
+
+<!-- 嫌疑人特徵簿（設計 01） -->
+<div class="s-app hidden" id="bookView">
+  <header class="book-head">
+    <span class="title-pill"><img src="/assets/book-icon.svg" alt="">嫌疑人特徵簿</span>
+    <span class="count-pill" id="count" aria-live="polite">仍有嫌疑：8 / 8</span>
+    <button class="new-q hidden" id="newQ" type="button">📢 有新題目！</button>
+    <button class="back-btn" id="closeBook" type="button">⬅ 返回任務</button>
+  </header>
+  <div class="legend-bar" aria-label="顏色圖例">
+    <span><i class="sw base"></i>藍綠色＝底</span><span><i class="sw side"></i>金黃色＝平面側面</span><span><i class="sw curve"></i>紫色＝曲面</span><span><i class="sw dash"></i>虛線＝看不見的邊</span>
+  </div>
+  <div class="suspect-grid" id="grid"></div>
+  <p class="book-hint">👆 按一下排除，再按一下恢復</p>
+</div>
+<script src="/js/common.js"></script>
+<script src="/js/student.js"></script>
+</body>
+</html>

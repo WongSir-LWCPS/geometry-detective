@@ -1,0 +1,16 @@
+{
+  "name": "geometry-detective",
+  "version": "1.0.0",
+  "description": "立體圖形星球：神秘寶石失竊案 — 小二數學互動教學系統",
+  "private": true,
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/acceptance.test.js",
+    "shapes": "node scripts/make-shapes.js"
+  },
+  "license": "UNLICENSED"
+}

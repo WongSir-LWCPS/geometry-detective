@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教師控制台 · 神秘寶石失竊案</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/teacher.css">
+</head>
+<body>
+<div id="dashView">
+  <header class="topbar">
+    <div class="brand"><span class="logo-slot"></span><div>教師控制台<small id="clsLine"></small></div></div>
+    <span class="pill pill-teal" id="joinedPill"></span>
+    <div class="spacer"></div>
+    <span class="conn connecting" id="conn">正在連線…</span>
+    <button class="btn btn-purple btn-sm" id="openProj" type="button">📽 投影模式</button>
+    <a class="btn btn-sm" id="csv" href="#">⬇ 匯出CSV</a>
+    <button class="btn btn-sm" id="manage" type="button">⚙ 課堂管理</button>
+    <button class="btn btn-ghost btn-sm logout" type="button">登出</button>
+  </header>
+
+  <nav class="stagebar" id="stagebar" aria-label="課堂階段"></nav>
+
+  <main class="dash">
+    <section class="col">
+      <div class="panel">
+        <h2>🎬 故事控制 <span class="pill pill-gray" id="sceneNo"></span></h2>
+        <div id="storyPreview" class="story-preview"></div>
+        <div class="story-ctrls">
+          <button class="btn btn-sm" data-act="prevScene" type="button">⏮ 上一幕</button>
+          <button class="btn btn-teal btn-sm" data-act="play" type="button">▶ 播放</button>
+          <button class="btn btn-sm" data-act="pause" type="button">⏸ 暫停</button>
+          <button class="btn btn-sm" data-act="replay" type="button">🔁 重播</button>
+          <button class="btn btn-sm" data-act="nextScene" type="button">下一幕 ⏭</button>
+        </div>
+        <p class="muted small">故事不會自動跳到下一個階段；學生題目需另外開放。</p>
+      </div>
+      <div class="panel" id="cluePanel"></div>
+      <div class="panel" id="special"></div>
+      <div class="panel" id="promptPanel"></div>
+    </section>
+
+    <section class="col">
+      <div class="panel">
+        <h2>❓ 題目控制</h2>
+        <div id="qList"></div>
+      </div>
+      <div class="panel">
+        <h2>📝 學生答案 <select id="viewQ" class="qsel" aria-label="選擇題目"></select></h2>
+        <div id="answers"></div>
+      </div>
+    </section>
+
+    <section class="col">
+      <div class="panel">
+        <h2>📒 嫌疑人調查狀態</h2>
+        <p class="muted small">只供查看，教師不能改變學生的排除結果。按小組查看詳細資料。</p>
+        <div id="groupStatus"></div>
+      </div>
+      <div class="panel notes" id="notes"></div>
+    </section>
+  </main>
+</div>
+<script src="/js/common.js"></script>
+<script src="/js/scenes.js"></script>
+<script src="/js/teacher.js"></script>
+</body>
+</html>

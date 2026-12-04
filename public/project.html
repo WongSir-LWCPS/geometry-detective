@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>投影模式 · 神秘寶石失竊案</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  body { overflow: hidden; height: 100vh; }
+  .proj { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+  .ptop { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: rgba(7,14,36,.7); }
+  .ptop h1 { margin: 0; font-size: clamp(22px, 2.6vw, 40px); color: var(--gold); }
+  .ptop .place { font-size: clamp(14px, 1.4vw, 22px); color: var(--muted); }
+  .join { margin-left: auto; background: var(--gold); color: #3a2800; border-radius: 14px; padding: 6px 18px; font-weight: 900; font-size: clamp(16px, 1.6vw, 26px); }
+  .join b { letter-spacing: .18em; font-size: 1.4em; }
+  .pmain { display: grid; grid-template-columns: 1fr; gap: 20px; padding: 20px 24px; min-height: 0; }
+  .pmain.with-side { grid-template-columns: 1.45fr 1fr; }
+  .stage-area { display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .stage-area .story { width: 100%; max-height: 100%; }
+  .stage-area .scene { max-height: calc(100vh - 140px); margin: 0 auto; }
+  .side { display: flex; flex-direction: column; gap: 16px; overflow: auto; min-height: 0; }
+  .pcard { background: linear-gradient(180deg, rgba(28,49,102,.95), rgba(19,35,77,.95)); border: 2px solid rgba(139,92,246,.5); border-radius: 20px; padding: 18px 22px; font-size: clamp(16px, 1.6vw, 28px); line-height: 1.5; animation: appear .4s ease; }
+  .pcard .lbl { display: block; font-size: .7em; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  .pcard.clue { background: #fef3c7; color: #422006; border: 4px dashed var(--gold-dark); font-weight: 900; }
+  .pcard.clue .lbl { color: #92400e; }
+  .pcard.clue ul { margin: 4px 0 0; padding-left: 1.2em; font-size: .85em; columns: 2; }
+  .pcard.q { border-color: var(--teal); }
+  .pcard.q .qtext { font-weight: 900; }
+  .pcard .opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .pcard .opts span { background: rgba(255,255,255,.1); border-radius: 10px; padding: 2px 12px; font-size: .8em; font-weight: 700; }
+  .pcard.prompt { border-color: var(--gold); font-weight: 900; }
+  .pcard.ans { background: #fbfaf5; color: var(--ink); border-color: var(--purple); }
+  .pcard.ans .lbl { color: #6b21a8; }
+  .pcard.ans .big { font-weight: 900; font-size: 1.1em; }
+  .pcard.reveal { background: #ecfeff; color: #083344; border-color: var(--teal); }
+  .pcard.reveal .lbl { color: #0e7490; }
+  .pcard.scan div { font-weight: 800; }
+  .pcard.scan b { color: var(--gold); }
+  .progress { font-size: .7em; color: var(--muted); margin-top: 6px; }
+  .fs { position: fixed; right: 12px; bottom: 12px; opacity: .25; }
+  .fs:hover { opacity: 1; }
+  #conn { position: fixed; left: 12px; bottom: 12px; opacity: .6; }
+  #conn.online { opacity: 0; }
+</style>
+</head>
+<body>
+<div class="proj">
+  <div class="ptop">
+    <div><h1 id="title">神秘寶石失竊案</h1><div class="place" id="place"></div></div>
+  </div>
+  <div class="pmain" id="main">
+    <div class="stage-area"><div class="story" id="story"></div></div>
+    <div class="side" id="side"></div>
+  </div>
+</div>
+<span class="conn connecting" id="conn">正在連線…</span>
+<button class="btn btn-sm btn-ghost fs" id="fs" type="button">⛶ 全螢幕</button>
+<script src="/js/common.js"></script>
+<script src="/js/scenes.js"></script>
+<script src="/js/project.js"></script>
+</body>
+</html>

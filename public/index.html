@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>立體圖形偵探社 · 神秘寶石失竊案</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/assets/scenes/01_museum_exterior.webp">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/theme.css">
+</head>
+<body class="theme">
+<main class="home">
+  <div class="bg-layer"></div>
+  <div class="home-title">
+    <div class="main">立體圖形偵探社</div><br>
+    <div class="sub">神秘寶石失竊案</div>
+  </div>
+  <form class="join-card cream-panel gold-frame" id="joinForm">
+    <h2>小偵探集合！</h2>
+    <div class="join-row">
+      <label for="group">小組編號</label>
+      <select id="group" required><option value="">請選擇…</option></select>
+    </div>
+    <button class="btn-teal3d" id="enter" type="submit" disabled>▶ 開始調查</button>
+    <p class="join-err" id="err" role="alert"></p>
+  </form>
+  <a class="teacher-entry" href="/teacher-login.html">👤 教師登入</a>
+</main>
+<script src="/js/common.js"></script>
+<script src="/js/join.js"></script>
+</body>
+</html>

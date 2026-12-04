@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教師登入 · 神秘寶石失竊案</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div style="max-width:480px;margin:10vh auto;padding:20px">
+  <form class="panel" id="f">
+    <h2>🔐 教師登入</h2>
+    <div class="field">
+      <label for="pw">教師密碼</label>
+      <input id="pw" class="input" type="password" autocomplete="current-password" required autofocus>
+    </div>
+    <div class="error-msg" id="err" role="alert"></div>
+    <button class="btn btn-gold btn-lg" style="width:100%" type="submit">登入</button>
+  </form>
+  <p style="text-align:center"><a href="/" style="color:var(--muted)">返回學生入口</a></p>
+</div>
+<script src="/js/common.js"></script>
+<script src="/js/login.js"></script>
+</body>
+</html>
