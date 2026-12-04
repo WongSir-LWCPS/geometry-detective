@@ -58,7 +58,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const s2ctx = await browser.newContext({ ...ipad, viewport: { width: 820, height: 1180 } });
   const S2 = await join(s2ctx, 2, 'student2');
   log('學生輸入組號加入（iPad 橫向及直向）');
-  await T.waitForSelector('#online:has-text("2 / 8")');
+  await T.waitForSelector('#where:has-text("2 / 8")');
 
   // 特徵簿
   await S1.tap('#openBook'); await S1.waitForSelector('#bookView:not(.hidden) .card[data-id="8"]');
@@ -88,16 +88,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await P.waitForSelector('.scene[data-type="planet"]:not(.paused)');
   await sleep(2000); await P.screenshot({ path: `${OUT}/04-projector-intro.png` });
   for (let i = 0; i < 4; i++) await next();
-  await T.waitForSelector('#students:has-text("各組仍有嫌疑人數")');
+  await T.waitForSelector('#ansBody:has-text("各組仍有嫌疑人數")', { state: 'attached' });
   log('開始上課：故事自動播放');
 
   for (let i = 0; i < 4; i++) await next();
   await stepIs(9);
-  await P.waitForSelector('.pcard.q:has-text("你想知道小偷的甚麼資料")');
+  await P.waitForSelector('#stage .focus-card:has-text("你想知道小偷的甚麼資料")');
   await sleep(300);
   assert.equal(await S1.$('#main .q-title'), null, 'iPad 不應顯示題目1');
   await T.screenshot({ path: `${OUT}/21-teacher-oral.png` });
-  log('題目1：只在投影顯示，iPad 不顯示');
+  await T.waitForSelector('#stage .focus-card:has-text("你想知道小偷的甚麼資料")');
+  log('題目1：在教師主畫面及投影以大字顯示，iPad 不顯示');
 
   await next(); await next(); await next(); await stepIs(12);
   await S1.waitForSelector('#main .evidence-card:has-text("小偷沒有曲面")');
@@ -107,9 +108,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await S1.tap('[data-multi="4"]'); await S1.tap('[data-multi="8"]');
   await S1.screenshot({ path: `${OUT}/07-question.png` });
   await S1.tap('#submitBtn'); await S1.waitForSelector('.msg-ok');
-  await T.waitForSelector('#students .ans:has-text("圓柱、圓錐")');
-  await T.waitForSelector('#students .count:has-text("1")');
+  await T.waitForSelector('#ansBody .ans:has-text("圓柱、圓錐")', { state: 'attached' });
+  await T.click('#ansBtn');
+  await T.waitForSelector('#ansBtn:has-text("已提交 1/")');
   await T.screenshot({ path: `${OUT}/22-teacher-answers.png` });
+  await T.click('#ansBtn');
   log('題目2：學生選擇；教師即時看到答案');
 
   await next(); await stepIs(14);
@@ -118,7 +121,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   log('下一步自動停止作答');
 
   await next(); await next(); await next(); await stepIs(17);
-  await P.waitForSelector('.pcard.q:has-text("四邊形泥印一定是由底留下的嗎")');
+  await P.waitForSelector('#stage .focus-card:has-text("四邊形泥印一定是由底留下的嗎")');
   await sleep(300);
   assert.equal(await S2.$('#main .q-title'), null, 'iPad 不應顯示題目3');
   log('題目3：只在投影顯示，iPad 不顯示');
@@ -163,7 +166,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   log('結案報告及公布小偷');
 
   await next();
-  await P.waitForSelector('.pcard.q:has-text("6個面")');
+  await P.waitForSelector('#stage .focus-card:has-text("6個面")');
   const here = await at();
   await T.click('#prev');
   await T.waitForFunction(c => document.querySelector('#where').textContent !== c, here);

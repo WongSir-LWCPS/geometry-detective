@@ -24,7 +24,7 @@ const stepIs = (T, n) => T.waitForFunction(k => document.querySelector('#where')
   // 跳到第12步（公布證據一），學生排除兩位
   await T.click('#more'); await T.selectOption('#jump', '11'); await stepIs(T, 12);
   await S.tap('#openBook'); await S.tap('.card[data-id="4"]'); await S.tap('.card[data-id="8"]');
-  await T.waitForFunction(() => /第3組\s*6/.test(document.querySelector('#students').textContent));
+  await T.waitForFunction(() => /第3組\s*6/.test(document.querySelector('#ansBody').textContent));
   await sleep(500);
   // 伺服器重新啟動並清空資料
   await stop(); fs.rmSync(DATA, { force: true }); await sleep(1500); await start();
@@ -32,7 +32,7 @@ const stepIs = (T, n) => T.waitForFunction(k => document.querySelector('#where')
   await T.screenshot({ path: '/tmp/shots/23-teacher-recover.png' });
   console.log('✔ 教師版面顯示「回到第 12 步」（不用重新登入）');
   await T.click('#next'); await stepIs(T, 12);
-  await T.waitForFunction(() => /第3組\s*6/.test(document.querySelector('#students').textContent), null, { timeout: 30000 });
+  await T.waitForFunction(() => /第3組\s*6/.test(document.querySelector('#ansBody').textContent), null, { timeout: 30000 });
   console.log('✔ 學生特徵簿自動補回（第3組仍有6位嫌疑），學生不用重新加入');
   await S.tap('#closeBook');
   await S.waitForSelector('#main .evidence-card:has-text("小偷沒有曲面")');

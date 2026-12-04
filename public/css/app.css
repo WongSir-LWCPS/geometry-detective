@@ -136,6 +136,7 @@ button.card:active { transform: scale(.98); }
   padding: .45em .9em; font-size: clamp(12px, 3.1cqw, 34px); line-height: 1.5; font-weight: 800; color: #fff;
 }
 .scene .narration p { margin: 0; opacity: 0; animation: lineIn .6s ease forwards; }
+.scene .narration { opacity: 0; animation: lineIn .4s ease forwards .15s; }
 .scene.paused *, .scene.paused *::before, .scene.paused *::after { animation-play-state: paused !important; }
 @keyframes lineIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .scene .paused-tag { position: absolute; top: 10px; right: 12px; font-size: 14px; background: rgba(0,0,0,.55); padding: 2px 10px; border-radius: 999px; display: none; color: #fff; }

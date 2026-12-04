@@ -1,0 +1,36 @@
+/* 主畫面（投影）共用樣式 */
+.stage { position: relative; display: flex; flex-direction: column; background: #12093a; color: #fff; overflow: hidden; container-type: size; }
+.st-top { display: flex; align-items: baseline; gap: 14px; padding: .6cqh 2cqw; background: linear-gradient(180deg, #3b1d94, #2a1272); border-bottom: 3px solid #e3b54a; flex: none; }
+.st-title { font-size: clamp(18px, 3.4cqh, 40px); font-weight: 900; color: #ffe27a; }
+.st-place { font-size: clamp(13px, 2.2cqh, 24px); color: #d9ccff; font-weight: 700; }
+.st-main { position: relative; flex: 1; min-height: 0; }
+.st-story, .st-story > .scene { position: absolute; inset: 0; }
+.st-story .scene { aspect-ratio: auto; width: 100%; height: 100%; border-radius: 0; }
+
+/* 有題目／提問時：畫面變暗，故事旁白隱藏，題目放在中間 */
+.stage.focused .scene-bg { filter: brightness(.38) saturate(.8) !important; }
+.stage.focused .scene-ov, .stage.focused .scene .narration { opacity: 0; }
+.st-focus { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; padding: 3cqh 4cqw; pointer-events: none; }
+.focus-card { background: rgba(255,248,232,.97); color: #2a1a4a; border: 4px solid #e3b54a; border-radius: 3cqh; padding: 3cqh 4cqw; max-width: 88cqw; text-align: center; box-shadow: 0 2cqh 6cqh rgba(0,0,0,.5); animation: slideUp .4s ease; }
+.focus-card .tag { display: inline-block; border-radius: 999px; padding: .4cqh 2cqw; font-weight: 900; font-size: clamp(14px, 2.6cqh, 30px); }
+.tag.oral { background: #5b2cc9; color: #fff; }
+.tag.ipad { background: #0f8f86; color: #fff; }
+.tag.done { background: #e2dbf3; color: #5b4a7a; }
+.q-no { margin-top: 1.5cqh; color: #8a6a1a; font-weight: 900; font-size: clamp(14px, 2.6cqh, 28px); }
+.q-big { font-size: clamp(26px, 6.6cqh, 78px); font-weight: 900; line-height: 1.3; color: #2a1272; }
+.q-opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2cqw; margin-top: 2cqh; }
+.q-opts span { background: #fff; border: 3px solid #d6c7f2; border-radius: 1.5cqh; padding: .6cqh 1.6cqw; font-size: clamp(14px, 3cqh, 34px); font-weight: 800; }
+.q-answer { margin-top: 2cqh; background: #e6fbf6; border: 3px solid #10b9a0; border-radius: 1.5cqh; padding: 1cqh 2cqw; font-size: clamp(16px, 3.4cqh, 38px); font-weight: 800; color: #064e48; }
+.prompt-big { font-size: clamp(24px, 6cqh, 70px); font-weight: 900; color: #2a1272; line-height: 1.35; }
+.prompt-big.sub { margin-top: 2.5cqh; padding-top: 2cqh; border-top: 3px dashed #e3b54a; font-size: clamp(20px, 4.6cqh, 52px); color: #5b2cc9; }
+.mud-rect { width: 34cqh; height: 15cqh; margin: 2cqh auto 0; border-radius: 6px; border: 4px solid #4a2a10;
+  background: radial-gradient(circle at 25% 35%, #a77443 0 18%, transparent 40%), radial-gradient(circle at 70% 65%, #5e3a17 0 14%, transparent 38%), radial-gradient(circle at 55% 25%, #8d5c2c 0 10%, transparent 30%), #7d4c22; }
+.proj-ans { background: #fff; color: #2a1a4a; border: 4px solid #8b5cf6; border-radius: 2cqh; padding: 1.5cqh 3cqw; font-size: clamp(18px, 4cqh, 44px); font-weight: 800; }
+.st-clue { position: absolute; left: 0; right: 0; top: 2.5cqh; display: flex; justify-content: center; pointer-events: none; }
+.stage.focused .st-clue { display: none; }
+.clue-banner { background: #fff6e3; color: #3a2200; border: 4px solid #e0a91a; border-radius: 2cqh; padding: 1.4cqh 3cqw; font-size: clamp(20px, 5cqh, 56px); font-weight: 900; text-align: center; max-width: 86cqw; box-shadow: 0 1.5cqh 4cqh rgba(0,0,0,.45); animation: slideUp .45s ease; }
+.clue-banner span { display: block; font-size: .5em; color: #a16207; }
+.clue-banner ul { text-align: left; display: inline-grid; grid-template-columns: 1fr 1fr; gap: .2em 2em; font-size: .62em; margin: .3em 0 0; padding-left: 1.2em; }
+.q-scan { margin-top: 2cqh; display: flex; flex-direction: column; gap: .8cqh; }
+.q-scan div { background: #1d1150; color: #fff; border-radius: 1.2cqh; padding: .8cqh 2cqw; font-size: clamp(16px, 3.4cqh, 38px); font-weight: 800; }
+.q-scan b { color: #ffe27a; }
