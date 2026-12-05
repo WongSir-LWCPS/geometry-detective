@@ -165,18 +165,15 @@ test('9. 教師切換故事場景／階段，不會重設學生答案或排除�
   assert.ok(t.json.groups[0].answers.q2);
 });
 
-test('10 + 20. 學生無法進入教師控制台或執行教師操作', async () => {
-  assert.equal((await req('GET', '/teacher')).status, 302);
-  assert.equal((await req('GET', '/project?code=' + code)).status, 302);
-  assert.equal((await req('GET', `/api/teacher/session/${code}/state`)).status, 401);
-  assert.equal((await req('POST', `/api/teacher/session/${code}/action`, { body: { type: 'revealAnswer', qid: 'q2' } })).status, 401);
-  assert.equal((await req('POST', `/api/teacher/session/${code}/action`, { headers: { 'X-Group-Token': tok1 }, body: { type: 'revealAnswer', qid: 'q2' } })).status, 401);
-  assert.equal((await req('GET', `/api/teacher/session/${code}/state`, { cookie: 'gd_teacher=forged' })).status, 401);
-  assert.equal((await req('GET', `/api/project/${code}/stream`)).status, 401);
-  assert.equal((await req('GET', `/api/teacher/lesson`)).status, 401);
-  assert.equal((await req('POST', '/api/teacher/login', { body: { password: 'wrong' } })).status, 401);
+test('10. 教師控制台不需要密碼；跨站操作及偽造學生憑證仍被拒', async () => {
+  assert.equal((await req('GET', '/teacher')).status, 200, '不用登入即可打開');
+  assert.equal((await req('GET', '/teacher-login.html')).status, 302);
+  assert.equal((await req('GET', `/api/teacher/session/${code}/state`)).status, 200);
+  assert.equal((await req('GET', `/api/teacher/lesson`)).status, 200);
+  // 學生主頁不再有「教師登入」連結
+  assert.ok(!(await req('GET', '/')).text.includes('teacher-login'));
   // 跨站 POST 被拒
-  assert.equal((await req('POST', `/api/teacher/session/${code}/action`, { cookie, headers: { Origin: 'http://evil.example' }, body: { type: 'pause' } })).status, 403);
+  assert.equal((await req('POST', `/api/teacher/session/${code}/action`, { headers: { Origin: 'http://evil.example' }, body: { type: 'pause' } })).status, 403);
   // 假代幣
   assert.equal((await req('GET', '/api/student/state', { headers: { 'X-Group-Token': code + '.fake' } })).status, 401);
 });
@@ -244,7 +241,6 @@ test('13. 教師可以匯出所有答案（CSV，Excel 可讀中文）', async (
   assert.ok(r.text.startsWith('\uFEFF班別'));
   assert.ok(r.text.includes('2C,第1組,題目2'));
   assert.ok(r.text.includes('嫌疑人特徵簿狀態'));
-  assert.equal((await req('GET', `/api/teacher/session/${code}/export.csv`)).status, 401);
 });
 
 test('8 + 12. 重新整理／伺服器重新啟動後，狀態完整恢復', async () => {
@@ -314,9 +310,9 @@ test('課堂流程：按步驟前進及後退，狀態一致', async () => {
   pv.close();
 });
 
-test('口頭題目（題目1、3、8）只在投影顯示，學生 iPad 不顯示亦不能作答；所有題目不需寫原因', async () => {
+test('口頭題目（題目1、4、8）只在投影顯示，學生 iPad 不顯示亦不能作答；所有題目不需寫原因', async () => {
   const lesson = (await req('GET', '/api/teacher/lesson', { cookie })).json;
-  for (const qid of ['q1', 'q3', 'q4', 'q8']) {
+  for (const qid of ['q1', 'q4', 'q8']) {
     const q = lesson.questions.find(x => x.id === qid);
     assert.equal(q.type, 'oral');
     await act('openQuestion', { qid });
@@ -332,7 +328,7 @@ test('口頭題目（題目1、3、8）只在投影顯示，學生 iPad 不顯�
   assert.ok(lesson.questions.every(q => !q.withReason && !q.frames));
 });
 
-test('免費雲端服務重新啟動並清空資料後：教師及學生登入仍然有效', async () => {
+test('免費雲端服務重新啟動並清空資料後：學生不用重新加入', async () => {
   const b1 = (await req('GET', '/api/student/state', { headers: { 'X-Group-Token': tok1 } })).json.boot;
   await stop();
   require('node:fs').rmSync(DATA, { force: true }); // 模擬資料被清空
@@ -346,7 +342,6 @@ test('免費雲端服務重新啟動並清空資料後：教師及學生登入�
   // 偽造或竄改的憑證無效
   const bad = Buffer.from('2').toString('base64url') + tok1.slice(tok1.indexOf('.'));
   assert.equal((await req('GET', '/api/student/state', { headers: { 'X-Group-Token': bad } })).status, 401);
-  assert.equal((await req('GET', `/api/teacher/session/${code}/state`, { cookie: 'gd_teacher=9999999999999.xxxx' })).status, 401);
 });
 
 test('15. 立體圖形資料符合數學定義', async () => {

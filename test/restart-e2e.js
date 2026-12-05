@@ -17,7 +17,7 @@ const stepIs = (T, n) => T.waitForFunction(k => document.querySelector('#where')
   await start();
   const b = await chromium.launch();
   const T = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-  await T.goto(BASE + '/teacher-login.html'); await T.fill('#pw', PW); await T.click('button[type=submit]');
+  await T.goto(BASE + '/teacher');
   await T.waitForSelector('#nextLabel:has-text("開始上課")');
   const S = await (await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true })).newPage();
   await S.goto(BASE + '/'); await S.fill('#group', '3'); await S.click('#enter'); await S.waitForSelector('#conn.online');

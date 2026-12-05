@@ -159,8 +159,8 @@ button.card:active { transform: scale(.98); }
 .ov-lineup figcaption, .ov-vs figcaption { font-size: 2.1cqw; font-weight: 900; color: #2a1060; }
 .ov-badge, .ov-tag { background: rgba(30,14,80,.9); color: #fda4af; border: .3cqw solid #fb7185; border-radius: 999px; padding: .5cqw 2.4cqw; font-size: 2.8cqw; font-weight: 900; }
 .ov-tag { color: #c4b5fd; border-color: #a78bfa; font-size: 3.6cqw; }
-.ov-detective { position: absolute; left: 8%; top: 4%; width: 30cqw; }
-.ov-bubble { position: absolute; right: 8%; top: 12%; background: #fff6e3; color: #2a1060; border-radius: 3cqw; padding: 2cqw 3cqw; font-size: 4.4cqw; font-weight: 900; line-height: 1.35; border: .4cqw solid #f5c542; }
+.ov-detective { position: absolute; left: 7%; bottom: 1%; height: 92%; width: auto; filter: drop-shadow(0 1cqw 2cqw rgba(0,0,0,.45)); }
+.ov-bubble { position: absolute; right: 7%; top: 14%; background: #fff6e3; color: #2a1060; border-radius: 3cqw; padding: 2cqw 3cqw; font-size: 4.4cqw; font-weight: 900; line-height: 1.35; border: .4cqw solid #f5c542; }
 .ov-file { position: absolute; right: 12%; top: 20%; background: #fde68a; color: #6b4a00; border: .5cqw solid #b7860b; border-radius: 1.5cqw; padding: 5cqw 4cqw; font-size: 5cqw; font-weight: 900; }
 .ov-screen { background: rgba(2,44,34,.92); border: .6cqw solid #38bdf8; border-radius: 2cqw; padding: 2cqw 5cqw; text-align: center; min-width: 55%; }
 .ov-screen .t { color: #34d399; font-size: 3.6cqw; font-weight: 900; }

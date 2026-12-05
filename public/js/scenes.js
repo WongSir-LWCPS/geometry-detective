@@ -13,13 +13,7 @@
   const ribbon = (text, delay = 0.2, cls = '') => `<div class="ov-ribbon appear ${cls}" style="animation-delay:${delay}s">${esc(text)}</div>`;
   const evidence = (label, text, delay = 0.5) => `<div class="ov-evidence slide-up" style="animation-delay:${delay}s"><span>${esc(label)}</span>${esc(text)}</div>`;
 
-  const detectiveSVG = `<svg viewBox="-80 -70 200 200" class="ov-detective appear" style="animation-delay:.3s" aria-hidden="true">
-    <ellipse cx="0" cy="118" rx="58" ry="10" fill="rgba(0,0,0,.3)"/>
-    <path d="M-48 115 Q-50 40 0 38 Q50 40 48 115 Z" fill="#7c5a3a"/><path d="M-10 40 L0 70 L10 40 Z" fill="#fbbf24"/>
-    <circle cx="0" cy="0" r="36" fill="#ffd9b8"/><circle cx="-12" cy="2" r="4" fill="#1e2a4a"/><circle cx="12" cy="2" r="4" fill="#1e2a4a"/>
-    <path d="M-10 16 Q0 24 10 16" stroke="#1e2a4a" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <path d="M-42 -14 Q0 -64 42 -14 Z" fill="#6b4a2b"/><rect x="-46" y="-18" width="92" height="10" rx="5" fill="#4a3220"/>
-    <g class="wiggle"><circle cx="58" cy="54" r="20" fill="rgba(173,216,255,.35)" stroke="#fbbf24" stroke-width="6"/><path d="M72 68 L92 92" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/></g></svg>`;
+  const detectiveSVG = '<img class="ov-detective appear" style="animation-delay:.3s" src="/assets/detective.svg" alt="探長">';
 
   // 每個場景：背景、鏡頭動作、疊加內容
   const SCENES = {

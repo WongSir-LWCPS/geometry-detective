@@ -21,13 +21,11 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'db.json
 const CODE = 'LESSON';
 const CLASS_NAME = process.env.CLASS_NAME || '2C';
 let TEACHER_PASSWORD = process.env.TEACHER_PASSWORD || '';
-if (!TEACHER_PASSWORD || TEACHER_PASSWORD.length < 6) {
-  TEACHER_PASSWORD = crypto.randomBytes(4).toString('hex');
-  console.warn('\n⚠️  未設定 TEACHER_PASSWORD（最少6個字元），本次臨時教師密碼：' + TEACHER_PASSWORD + '\n');
-}
+// 預設不需要教師密碼。如日後想重新加上密碼，設定 REQUIRE_TEACHER_LOGIN=yes 及 TEACHER_PASSWORD
+const REQUIRE_LOGIN = /^(1|yes|true)$/i.test(process.env.REQUIRE_TEACHER_LOGIN || '') && TEACHER_PASSWORD.length >= 6;
 const TEACHER_TTL = 12 * 3600 * 1000;
 // 登入憑證以 HMAC 簽署（不用儲存在伺服器），伺服器重新啟動後仍然有效
-const SIGN_KEY = crypto.createHash('sha256').update('gd-sign:' + TEACHER_PASSWORD).digest();
+const SIGN_KEY = crypto.createHash('sha256').update('gd-sign:' + (process.env.SIGN_SECRET || TEACHER_PASSWORD || 'geometry-detective')).digest();
 const sign = v => crypto.createHmac('sha256', SIGN_KEY).update(v).digest('base64url').slice(0, 32);
 const safeEq = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 // 每次伺服器啟動有不同編號，讓瀏覽器知道伺服器曾經重新啟動
@@ -157,6 +155,7 @@ function sameOrigin(req) {
   try { return new URL(o).host === req.headers.host; } catch (_) { return false; }
 }
 function teacherAuthed(req) {
+  if (!REQUIRE_LOGIN) return true;
   const t = cookies(req).gd_teacher;
   if (!t) return false;
   const [exp, sig] = t.split('.');
@@ -376,6 +375,7 @@ async function handle(req, res) {
 
   // ===== 頁面 =====
   if (method !== 'GET' && method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  if (p === '/teacher-login.html' && !REQUIRE_LOGIN) { res.writeHead(302, { Location: '/teacher' }); return res.end(); }
   if (p === '/teacher' || p === '/project') {
     if (!teacherAuthed(req)) { res.writeHead(302, { Location: '/teacher-login.html' }); return res.end(); }
     return serveStatic(req, res, p + '.html');
@@ -403,7 +403,7 @@ if (require.main === module) {
     console.log('\n🔍 立體圖形星球：神秘寶石失竊案 已啟動');
     console.log(`   本機：      http://localhost:${PORT}`);
     ips.forEach(ip => console.log(`   iPad 連線： http://${ip}:${PORT}`));
-    console.log(`   教師登入：  http://localhost:${PORT}/teacher-login.html\n`);
+    console.log(`   教師控制台：http://localhost:${PORT}/teacher\n`);
   });
   const shutdown = () => { store.flush(); process.exit(0); };
   process.on('SIGINT', shutdown);

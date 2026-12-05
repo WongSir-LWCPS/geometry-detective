@@ -24,6 +24,58 @@
   });
   const toggle = (pop, btn) => { const on = $(pop).classList.toggle('hidden'); $(btn).classList.toggle('on', !on); };
   $('#notesBtn').addEventListener('click', () => toggle('#notesPop', '#notesBtn'));
+
+  // ---------- 廣東話旁白 ----------
+  const N = GD.narrator;
+  let speakKey = null, speakLines = [], warned = false;
+  function updateTtsBtn() {
+    const on = N.supported && N.on;
+    $('#ttsBtn').classList.toggle('on', on);
+    $('#ttsBtn').setAttribute('aria-pressed', String(on));
+    $('#ttsBtn').firstChild.textContent = on ? '🔊' : '🔇';
+    $('#ttsLabel').textContent = on ? '粵語旁白' : '旁白已關';
+  }
+  function warnNoVoice() {
+    if (warned || !N.on || N.hasCantonese()) return;
+    warned = true;
+    GD.toast('這部電腦未有廣東話語音，請按說明書「廣東話旁白」一節安裝', true);
+  }
+  $('#ttsBtn').addEventListener('click', () => {
+    if (!N.supported) return GD.toast('這個瀏覽器不支援語音，請使用 Chrome 或 Safari', true);
+    N.on = !N.on;
+    updateTtsBtn();
+    if (N.on) { warnNoVoice(); N.say(speakLines); }
+  });
+  updateTtsBtn();
+
+  // 決定這一刻應讀出甚麼：題目／提問，或故事旁白
+  function narration(P) {
+    const q = P.question;
+    if (P.showShapes) return { key: 'shapes', lines: [P.prompt || '各個立體圖形有甚麼特徵？'] };
+    if (q || P.prompt) {
+      const lines = [];
+      if (q) {
+        lines.push(`題目${q.no}：${q.prompt}`);
+      }
+      if (P.prompt) lines.push(P.prompt);
+      return { key: `q|${q ? q.id + q.status : ''}|${P.prompt || ''}`, lines };
+    }
+    const sc = P.story.scenes[P.story.scene];
+    if (!sc || !P.story.playing) return { key: speakKey, lines: speakLines };
+    const lines = sc.lines.slice();
+    const c = P.stage.clue;
+    if (c && c.text && ['record', 'mudprint', 'lab'].includes(sc.type)) lines.push('證據：' + c.text);
+    if (c && c.items && !['record', 'mudprint', 'lab'].includes(sc.type)) lines.push(c.title + '：' + c.items.join('，'));
+    return { key: `s|${P.story.token}|${P.story.scene}|${c ? c.title : ''}`, lines };
+  }
+  function narrate(P, first) {
+    const n = narration(P);
+    if (n.key === speakKey) return;
+    speakKey = n.key; speakLines = n.lines;
+    if (first) return; // 打開或重新整理頁面時不自動讀出
+    warnNoVoice();
+    N.say(speakLines);
+  }
   $('#ansBtn').addEventListener('click', () => toggle('#ansPop', '#ansBtn'));
   document.querySelectorAll('.pop [data-close]').forEach(b => b.addEventListener('click', () => {
     const pop = b.closest('.pop'); pop.classList.add('hidden');
@@ -46,10 +98,10 @@
         <button data-m="fullscreen" type="button">${fs ? '🗗 離開全螢幕' : '⛶ 全螢幕'}</button>
         <select id="jump" aria-label="跳到某一步"><option value="">跳到某一步…</option>${L.steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(s.title)}</option>`).join('')}</select>
         <button data-m="story" type="button">🔁 重播這一幕故事</button>
+        <button data-m="sayAgain" type="button">🔊 再讀一次旁白／題目</button>
         <button data-m="projector" type="button">📽 另開投影視窗（有兩個螢幕時才需要）</button>
         <a href="/api/teacher/session/${code}/export.csv">⬇ 下載學生答案（CSV）</a>
         <button class="danger" data-m="delete" type="button">🗑 清除所有學生資料（試行後／下課後）</button>
-        <button data-m="logout" type="button">登出</button>
       </div><div class="actions"><button class="btn btn-ghost" data-m="close" type="button">關閉</button></div></div>`;
     document.body.appendChild(back);
     back.querySelector('#jump').addEventListener('change', e => { if (e.target.value !== '') { back.remove(); go(Number(e.target.value)); } });
@@ -60,8 +112,10 @@
       back.remove();
       if (m === 'fullscreen') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
       if (m === 'story') act('replay');
+      if (m === 'sayAgain') { if (!N.on) { N.on = true; updateTtsBtn(); } N.say(speakLines); }
       if (m === 'projector') window.open('/project', 'gd_projector');
       if (m === 'logout') { await api('/api/teacher/logout', { method: 'POST' }).catch(() => {}); location.replace('/teacher-login.html'); }
+      if (m === 'logout') N.stop();
       if (m === 'delete' && await GD.confirm('清除所有學生資料？', '所有答案及嫌疑人卡會刪除，課堂回到未開始，各 iPad 需要重新輸入組號。', '清除')) {
         await api('/api/teacher/session/' + code, { method: 'DELETE' });
         GD.toast('已清除');
@@ -80,8 +134,11 @@
   }
 
   // ---------- 繪畫 ----------
+  let rendered = false;
   function render() {
     GD.renderStage($('#stage'), T.projector, L.suspects);
+    narrate(T.projector, !rendered);
+    rendered = true;
 
     const total = L.steps.length;
     const n = T.step;

@@ -74,7 +74,7 @@ function polyhedron(verts, faces, view, opts = {}) {
     edges.set(key, e);
   }));
   let defs = '', body = '';
-  if (opts.pyramid) return pyramidStyle(fd, edges, P);
+  if (opts.pyramid) return solidStyle(fd, edges, P);
   // 先畫背面（較淡），再畫正面（半透明），令學生隱約看到後面的底
   // 次序：後面的側面 → 前面的側面 → 底（底最後畫，令學生清楚看到藍綠色的底，包括被遮住的底）
   const rank = f => (f.kind === 'base' ? 2 : 0) + (f.visible ? 1 : 0);
@@ -91,10 +91,10 @@ function polyhedron(verts, faces, view, opts = {}) {
 }
 // 角錐專用畫法：每個看得見的側面用不同深淺的金黃色、清楚的邊線及頂點，
 // 看不見的側棱及底邊用粗虛線，令學生可以數出側面數目
-function pyramidStyle(fd, edges, P) {
+function solidStyle(fd, edges, P) {
   let defs = '', body = '';
   const pts = f => f.idx.map(i => P[i].join(',')).join(' ');
-  const base = fd.find(f => f.kind === 'base');
+  const bases = fd.filter(f => f.kind === 'base');
 
   // 看不見的側面：很淡
   for (const f of fd.filter(f => f.kind === 'side' && !f.visible)) body += `<polygon points="${pts(f)}" fill="rgb(255,214,92)" fill-opacity="0.18" stroke="none"/>`;
@@ -107,8 +107,13 @@ function pyramidStyle(fd, edges, P) {
     defs += `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(${c.map(v => Math.min(255, v + 18))})"/><stop offset="1" stop-color="rgb(${c})"/></linearGradient>`;
     body += `<polygon points="${pts(f)}" fill="url(#${id})" fill-opacity="0.93" stroke="none"/>`;
   });
-  // 底：藍綠色，畫在側面上面（半透明），令學生看到底的形狀
-  body += `<polygon points="${pts(base)}" fill="rgb(40,200,215)" fill-opacity="0.5" stroke="none"/>`;
+  // 底：藍綠色。看得見的底不透明；被遮住的底以半透明畫在側面上面，令學生看到底的形狀
+  for (const b of bases.filter(b => !b.visible)) body += `<polygon points="${pts(b)}" fill="rgb(40,200,215)" fill-opacity="0.5" stroke="none"/>`;
+  for (const b of bases.filter(b => b.visible)) {
+    const id = 'bg' + (++gid);
+    defs += `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(140,240,245)"/><stop offset="1" stop-color="rgb(40,200,215)"/></linearGradient>`;
+    body += `<polygon points="${pts(b)}" fill="url(#${id})" fill-opacity="0.95" stroke="none"/>`;
+  }
   for (const e of edges.values()) if (!e.vis) body += `<line x1="${P[e.a][0]}" y1="${P[e.a][1]}" x2="${P[e.b][0]}" y2="${P[e.b][1]}" stroke="${STROKE}" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"/>`;
   for (const e of edges.values()) if (e.vis) body += `<line x1="${P[e.a][0]}" y1="${P[e.a][1]}" x2="${P[e.b][0]}" y2="${P[e.b][1]}" stroke="${STROKE}" stroke-width="4" stroke-linecap="round"/>`;
   // 頂點
@@ -122,18 +127,18 @@ const line = (a, b, hidden) => hidden
   ? `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${STROKE}" stroke-width="2.2" stroke-dasharray="7 6" stroke-linecap="round" opacity=".85"/>`
   : `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${STROKE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-// 角柱：平放，底面向左前方（與素材包構圖相同）
-function prism(n, view, len = 2.6, r = 0.95) {
-  const phase = deg(90) + (n % 2 === 0 ? Math.PI / n : 0); // 底邊平放在地上
-  const poly = x => Array.from({ length: n }, (_, i) => { const a = phase + i * 2 * Math.PI / n; return [x, r * Math.sin(a), r * Math.cos(a)]; });
-  const front = poly(-len / 2), back = poly(len / 2);
-  const verts = [...front, ...back];
+// 角柱：直立，底向下
+function prism(n, view, r = 1.1, h = 1.9, phase = 0) {
+  // 直立：底在下面及上面
+  const ring = y => Array.from({ length: n }, (_, i) => { const a = phase + i * 2 * Math.PI / n; return [r * Math.cos(a), y, r * Math.sin(a)]; });
+  const bot = ring(-h / 2), top = ring(h / 2);
+  const verts = [...bot, ...top];
   const faces = [
-    { idx: front.map((_, i) => i), kind: 'base' },
-    { idx: back.map((_, i) => n + i), kind: 'base' },
-    ...front.map((_, i) => ({ idx: [i, (i + 1) % n, n + (i + 1) % n, n + i], kind: 'side' })),
+    { idx: bot.map((_, i) => i), kind: 'base' },
+    { idx: top.map((_, i) => n + i), kind: 'base' },
+    ...bot.map((_, i) => ({ idx: [i, (i + 1) % n, n + (i + 1) % n, n + i], kind: 'side' })),
   ];
-  return polyhedron(verts, faces, view);
+  return polyhedron(verts, faces, typeof view === 'function' ? view(n) : view, { pyramid: true });
 }
 
 // 角錐：直立，底在下面
@@ -185,12 +190,12 @@ function cone() {
     line(apex, p1, false) + line(apex, p2, false) };
 }
 
-const prismView = makeView(deg(38), deg(22));
+const prismView = n => makeView(deg({3: 12, 4: 22, 5: 36}[n]), deg(20), 14);
 const pyrView = n => makeView(deg({3: 12, 4: 22, 5: 36}[n]), deg(17), 14);
 const shapes = {
-  'triangular-prism': ['三角柱', prism(3, prismView)],
-  'quadrilateral-prism': ['四角柱', prism(4, prismView)],
-  'pentagonal-prism': ['五角柱', prism(5, prismView)],
+  'triangular-prism': ['三角柱', prism(3, prismView, 1.2, 1.8, deg(90))],
+  'quadrilateral-prism': ['四角柱', prism(4, prismView, 1.15, 1.9, deg(45))],
+  'pentagonal-prism': ['五角柱', prism(5, prismView, 1.15, 1.7, deg(90))],
   cylinder: ['圓柱', cylinder()],
   'triangular-pyramid': ['三角錐', pyramid(3, pyrView, 1.5, 2.0, deg(90))],
   'quadrilateral-pyramid': ['四角錐', pyramid(4, pyrView, 1.45, 2.0, deg(45))],

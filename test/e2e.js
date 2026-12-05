@@ -17,15 +17,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // ---- 教師 ----
   const tctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // 測試瀏覽器沒有真正的語音：以替身記錄會讀出的內容
+  await tctx.addInitScript(() => {
+    window.__spoken = [];
+    const voice = { name: 'Sinji', lang: 'zh-HK', localService: true };
+    const fake = { speaking: false, paused: false, getVoices: () => [voice], cancel() { window.__spoken.push('<cancel>'); }, pause() {}, resume() {},
+      speak(u) { window.__spoken.push(`${u.lang}|${u.voice && u.voice.name}|${u.text}`); }, addEventListener() {} };
+    Object.defineProperty(window, 'speechSynthesis', { value: fake });
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  });
   const T = await tctx.newPage(); watch(T, 'teacher');
   await T.goto(BASE + '/teacher');
-  assert.ok(T.url().includes('teacher-login'));
-  await T.fill('#pw', 'wrong'); await T.click('button[type=submit]');
-  await T.waitForSelector('#err:has-text("密碼不正確")');
-  await T.fill('#pw', PW); await T.click('button[type=submit]');
-  await T.waitForURL(/\/teacher$/);
+  assert.ok(T.url().endsWith('/teacher'), '不需要密碼');
   await T.waitForSelector('#nextLabel:has-text("開始上課")');
-  log('教師登入');
+  log('教師控制台不需要密碼');
   const P = await tctx.newPage(); watch(P, 'projector');
   await P.setViewportSize({ width: 1280, height: 720 });
   await P.goto(BASE + '/project');
@@ -69,7 +74,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await next(); await stepIs(1);
   await P.waitForSelector('.scene[data-type="planet"]:not(.paused)');
   await sleep(2000); await P.screenshot({ path: `${OUT}/04-projector-intro.png` });
-  log('開始上課：故事自動播放');
+  const spoken = () => T.evaluate(() => window.__spoken.join('\n'));
+  assert.ok((await spoken()).includes('zh-HK|Sinji|在遙遠的立體圖形星球上'), '故事以粵語讀出');
+  log('開始上課：故事自動播放，並以廣東話讀出旁白');
   for (let i = 0; i < 6; i++) await next();
   await stepIs(7);
   await S1.waitForSelector('#main .shapes-grid figure:nth-child(8)');
@@ -110,7 +117,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   assert.equal(await S1.$('#main .q-title'), null, 'iPad 不應顯示題目1');
   await T.screenshot({ path: `${OUT}/21-teacher-oral.png` });
   await T.waitForSelector('#stage .focus-card:has-text("你需要知道小偷的甚麼資料")');
-  log('題目1：在教師主畫面及投影以大字顯示，iPad 不顯示');
+  await T.waitForFunction(() => window.__spoken.some(x => x.includes('題目1：你需要知道小偷的甚麼資料？')));
+  assert.ok(!(await spoken()).includes('請口頭回答') && !(await spoken()).includes('請在 iPad 作答'), '旁白不提醒回答方式');
+  log('題目1：在教師主畫面及投影以大字顯示，iPad 不顯示；廣東話讀出題目');
 
   await next(); await next(); await next(); await stepIs(12);
   await S1.waitForSelector('#main .evidence-card:has-text("小偷沒有曲面")');
@@ -139,16 +148,31 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   await next(); await next(); await next(); await stepIs(17);
   await P.waitForSelector('#stage .focus-card:has-text("哪個立體圖形有機會留下四邊形的泥印")');
-  await sleep(300);
-  assert.equal(await S2.$('#main .q-title'), null, 'iPad 不應顯示題目3');
-  log('題目3：只在投影顯示，iPad 不顯示');
+  await S2.waitForSelector('#main .q-title:has-text("哪個立體圖形有機會留下四邊形的泥印")');
+  await S2.waitForSelector('#main .mud');
+  for (const id of ['1', '2', '3', '6']) await S2.tap(`[data-multi="${id}"]`);
+  await S2.tap('#submitBtn'); await S2.waitForSelector('.msg-ok');
+  await T.waitForSelector('#ansBody .ans:has-text("三角柱、四角柱、五角柱、四角錐")', { state: 'attached' });
+  await S2.screenshot({ path: `${OUT}/09-q3-portrait.png` });
+  log('題目3：學生在 iPad 揀選立體圖形；教師即時收到');
+
+  // 關閉旁白後不再讀出
+  await T.click('#ttsBtn');
+  await T.waitForSelector('#ttsLabel:has-text("旁白已關")');
+  const before = (await T.evaluate(() => window.__spoken.length));
 
   await next(); await stepIs(18);
   await P.waitForSelector('#stage .focus-card:has-text("為甚麼所有角柱和四角錐仍然有嫌疑")');
   await sleep(300);
   assert.equal(await S2.$('#main .q-title'), null, 'iPad 不應顯示題目4');
   await T.screenshot({ path: `${OUT}/10-teacher-q4.png` });
-  log('題目4：口頭回答，只在投影顯示');
+  await sleep(400);
+  const after = await T.evaluate(() => window.__spoken.slice().filter(x => x !== '<cancel>'));
+  assert.ok(!after.slice(before).some(x => x.includes('題目4')), '關閉旁白後不應讀出');
+  await T.click('#ttsBtn');
+  await T.waitForSelector('#ttsLabel:has-text("粵語旁白")');
+  await T.waitForFunction(() => window.__spoken.some(x => x.includes('題目4：為甚麼所有角柱')));
+  log('題目4：口頭回答，只在投影顯示；旁白可以開關');
 
   await S2.tap('#openBook');
   await s2ctx.setOffline(true);
@@ -190,10 +214,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await T.waitForFunction(c => document.querySelector('#where').textContent === c, here);
   log('題目8口頭；上一步及鍵盤翻頁');
 
-  const S3 = await s1ctx.newPage();
-  await S3.goto(BASE + '/teacher');
-  assert.ok(S3.url().includes('teacher-login'));
-  log('學生裝置不能進入教師控制台');
+  const home = await (await s1ctx.newPage());
+  await home.goto(BASE + '/?new=1');
+  assert.equal(await home.$('a[href*="teacher"]'), null, '學生主頁沒有教師連結');
+  log('學生主頁沒有教師入口');
 
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const M = await join(mctx, '12', 'phone');

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" role="img" aria-label="探長">
+  <defs>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a066"/><stop offset="1" stop-color="#b07a43"/></linearGradient>
+    <linearGradient id="hat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a33"/><stop offset="1" stop-color="#6b4224"/></linearGradient>
+    <radialGradient id="face" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#ffe6d2"/><stop offset="1" stop-color="#ffcfaa"/></radialGradient>
+    <radialGradient id="lens" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#d4f3ff"/><stop offset="1" stop-color="#7cc8ea"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#d79a12"/></linearGradient>
+    <pattern id="plaid" width="14" height="14" patternUnits="userSpaceOnUse">
+      <rect width="14" height="14" fill="url(#hat)"/>
+      <path d="M0 7H14M7 0V14" stroke="#a8743f" stroke-width="2" opacity=".7"/>
+    </pattern>
+  </defs>
+
+  <!-- 影子 -->
+  <ellipse cx="118" cy="288" rx="78" ry="10" fill="rgba(0,0,0,.25)"/>
+
+  <!-- 腳 -->
+  <rect x="88" y="252" width="22" height="30" rx="8" fill="#3d2a5c"/>
+  <rect x="126" y="252" width="22" height="30" rx="8" fill="#3d2a5c"/>
+  <ellipse cx="96" cy="284" rx="18" ry="8" fill="#2a1a40"/>
+  <ellipse cx="140" cy="284" rx="18" ry="8" fill="#2a1a40"/>
+
+  <!-- 大衣 -->
+  <path d="M62 162 Q60 140 82 132 L154 132 Q176 140 174 162 L180 258 Q118 272 56 258 Z" fill="url(#coat)" stroke="#7a4e25" stroke-width="3"/>
+  <!-- 披肩 -->
+  <path d="M66 150 Q118 120 170 150 Q170 182 118 186 Q66 182 66 150 Z" fill="#c48a52" stroke="#7a4e25" stroke-width="3"/>
+  <!-- 衣領及領結 -->
+  <path d="M98 134 L118 162 L138 134" fill="#fff8e8" stroke="#7a4e25" stroke-width="2"/>
+  <path d="M106 148 L118 154 L106 162 Z M130 148 L118 154 L130 162 Z" fill="#e0344f"/>
+  <circle cx="118" cy="155" r="4" fill="#b81e37"/>
+  <!-- 腰帶及鈕 -->
+  <rect x="64" y="214" width="110" height="12" rx="4" fill="#7a4e25"/>
+  <rect x="110" y="212" width="16" height="16" rx="3" fill="url(#gold)"/>
+  <circle cx="104" cy="196" r="4" fill="#7a4e25"/><circle cx="132" cy="196" r="4" fill="#7a4e25"/>
+  <circle cx="104" cy="240" r="4" fill="#7a4e25"/><circle cx="132" cy="240" r="4" fill="#7a4e25"/>
+
+  <!-- 左手（叉腰） -->
+  <path d="M66 166 Q44 192 62 214" fill="none" stroke="url(#coat)" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="64" cy="214" r="10" fill="#ffd7b5" stroke="#d9a07a" stroke-width="2"/>
+
+  <!-- 頭 -->
+  <circle cx="118" cy="92" r="46" fill="url(#face)" stroke="#e0a982" stroke-width="2"/>
+  <ellipse cx="72" cy="98" rx="8" ry="11" fill="#ffcfaa" stroke="#e0a982" stroke-width="2"/>
+  <ellipse cx="164" cy="98" rx="8" ry="11" fill="#ffcfaa" stroke="#e0a982" stroke-width="2"/>
+  <!-- 眼睛 -->
+  <ellipse cx="100" cy="96" rx="8" ry="10" fill="#2a1a40"/>
+  <ellipse cx="136" cy="96" rx="8" ry="10" fill="#2a1a40"/>
+  <circle cx="103" cy="92" r="3.2" fill="#fff"/><circle cx="139" cy="92" r="3.2" fill="#fff"/>
+  <circle cx="98" cy="100" r="1.6" fill="#fff"/><circle cx="134" cy="100" r="1.6" fill="#fff"/>
+  <!-- 眉毛 -->
+  <path d="M90 80 Q100 74 110 79" stroke="#6b4224" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M126 79 Q136 74 146 80" stroke="#6b4224" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- 腮紅及笑容 -->
+  <ellipse cx="88" cy="114" rx="9" ry="5" fill="#ff9fb0" opacity=".6"/>
+  <ellipse cx="148" cy="114" rx="9" ry="5" fill="#ff9fb0" opacity=".6"/>
+  <path d="M106 116 Q118 128 130 116" stroke="#8a3a2a" stroke-width="4" fill="#fff" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 獵鹿帽 -->
+  <path d="M70 76 Q72 30 118 28 Q164 30 166 76 Z" fill="url(#plaid)" stroke="#5a3519" stroke-width="3"/>
+  <path d="M64 74 Q118 62 172 74 Q176 82 168 84 Q118 74 68 84 Q60 82 64 74 Z" fill="url(#hat)" stroke="#5a3519" stroke-width="3"/>
+  <path d="M150 70 Q178 66 192 78 Q176 84 156 80 Z" fill="url(#hat)" stroke="#5a3519" stroke-width="3"/>
+  <path d="M86 40 Q118 30 150 40" stroke="#a8743f" stroke-width="3" fill="none"/>
+  <circle cx="118" cy="27" r="6" fill="#e0344f" stroke="#5a3519" stroke-width="2"/>
+
+  <!-- 右手舉起放大鏡 -->
+  <g transform="translate(-8 6) rotate(16 200 80)">
+    <rect x="194" y="86" width="12" height="38" rx="6" fill="#6b3fa0" stroke="#3d2a5c" stroke-width="2"/>
+    <circle cx="200" cy="62" r="28" fill="url(#lens)" stroke="url(#gold)" stroke-width="9"/>
+    <path d="M186 52 Q192 42 204 42" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </g>
+  <path d="M168 168 Q192 152 189 118" fill="none" stroke="url(#coat)" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="188" cy="114" r="11" fill="#ffd7b5" stroke="#d9a07a" stroke-width="2"/>
+</svg>
