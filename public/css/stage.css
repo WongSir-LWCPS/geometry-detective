@@ -39,3 +39,30 @@
 .st-shapes figure { margin: 0; background: #fff; border: 3px solid #e7cf8f; border-radius: 1.6cqh; padding: .8cqh; }
 .st-shapes img { width: 100%; height: 15cqh; object-fit: contain; display: block; }
 .st-shapes figcaption { font-size: clamp(16px, 3.6cqh, 40px); font-weight: 900; color: #2a1272; }
+
+/* 小組討論 */
+.discuss-card .timer { margin-top: 2cqh; font-size: clamp(40px, 13cqh, 150px); font-weight: 900; color: #0f8f86; font-variant-numeric: tabular-nums; }
+.discuss-card .timer.soon { color: #e11d48; }
+.discuss-card .timer.up { color: #e11d48; animation: blink 1s 3; }
+/* 答案及解說 */
+.q-answer b { display: block; font-size: .8em; color: #0f766e; }
+.ans-pics { display: flex; justify-content: center; gap: 1.2cqw; margin: 1cqh 0; }
+.ans-pics figure { margin: 0; background: #fff; border-radius: 1cqh; padding: .4cqh .6cqw; }
+.ans-pics img { height: 9cqh; width: auto; display: block; margin: 0 auto; }
+.ans-pics figcaption { font-size: clamp(12px, 2.2cqh, 24px); font-weight: 900; }
+/* 重温：嫌疑人特徵簿 */
+.stage.book-mode .st-focus { justify-content: center; padding: 1.5cqh 1.5cqw; }
+.fbook { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2cqh 1cqw; width: 100%; height: 100%; pointer-events: auto; }
+.fcard { background: linear-gradient(180deg, #fffaf0, #fbefd6); color: #2a1a4a; border: 3px solid #e3b54a; border-radius: 1.6cqh; padding: .8cqh 1cqw; display: flex; flex-direction: column; min-height: 0; }
+.fname { display: flex; align-items: center; justify-content: space-between; gap: .5cqw; border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
+.fname span { font-size: clamp(16px, 3.6cqh, 40px); font-weight: 900; color: #2a1a4a; }
+.fname img { height: 11cqh; width: auto; order: 2; }
+.fcard table { width: 100%; border-collapse: collapse; margin-top: .4cqh; }
+.fcard td { font-size: clamp(12px, 2.3cqh, 26px); padding: .15cqh .2cqw; border-top: 1px solid rgba(183,134,11,.3); }
+.fcard td:first-child { color: #5b4a7a; font-weight: 700; }
+.fcard td + td { text-align: right; }
+.fval { min-width: 5.5cqw; border: 2px dashed #c4a35a; background: #fff3cf; color: #a16207; border-radius: 1cqh; font: inherit; font-weight: 900; padding: .1cqh .6cqw; cursor: pointer; }
+.fval.on { border: 2px solid transparent; background: transparent; color: #2a1a4a; }
+.fval.new { animation: pop .35s ease; }
+.fbook ~ *, .stage.book-mode .focus-card { animation: none; }
+@keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: none; } }

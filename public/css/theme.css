@@ -203,3 +203,8 @@ fieldset:disabled .choice, fieldset:disabled .helper { opacity: .6; }
 @media (max-width: 900px) { .shapes-grid { grid-template-columns: repeat(2, 1fr); } }
 .choices.img-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 640px; margin-left: auto; margin-right: auto; }
 .choices.img-grid .choice { min-width: 0; }
+
+.discuss { text-align: center; padding-top: 20px; }
+.tag-talk { display: inline-block; background: #5b2cc9; color: #fff; border-radius: 999px; padding: 6px 18px; font-weight: 900; font-size: 1.2rem; }
+.d-timer { font-size: 5rem; font-weight: 900; color: #0f8f86; font-variant-numeric: tabular-nums; margin: 10px 0; }
+.d-timer.up { color: #e11d48; }

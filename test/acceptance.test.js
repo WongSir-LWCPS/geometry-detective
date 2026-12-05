@@ -291,7 +291,32 @@ test('課堂流程：按步驟前進及後退，狀態一致', async () => {
   assert.equal(v.showShapes, true); assert.equal(v.bookOpen, false); assert.equal(v.prompt, '各個立體圖形有甚麼特徵？');
   await act('goStep', { step: ir + 1 });
   v = await st();
-  assert.equal(v.showShapes, false); assert.equal(v.bookOpen, true);
+  assert.equal(v.showShapes, false); assert.equal(v.bookOpen, false, '下一步是重温特徵簿，仍未開放');
+  // 重温特徵簿：老師逐項顯示
+  const ib = lesson.steps.findIndex(x => x.book);
+  await act('goStep', { step: ib });
+  assert.equal((await st()).bookOpen, false);
+  assert.equal((await act('revealFeature', { key: '1:baseCount' })).status, 200);
+  assert.equal((await act('revealFeature', { key: '9:baseCount' })).status, 400);
+  const pvb = sse(`/api/project/${code}/stream`, cookie);
+  const pb = await pvb.waitFor(() => true);
+  assert.equal(pb.featureBook, true); assert.deepEqual(pb.featureRevealed, ['1:baseCount']);
+  pvb.close();
+  await act('goStep', { step: ib + 1 });
+  assert.equal((await st()).bookOpen, true);
+  // 題目1後的小組討論頁
+  const id = lesson.steps.findIndex(x => x.discuss);
+  assert.equal(lesson.steps[id - 1].q, 'q1');
+  assert.ok(lesson.steps[id + 1].clue);
+  await act('goStep', { step: id });
+  const dv = await st();
+  assert.equal(dv.discuss.seconds, 90); assert.equal(dv.question, null);
+  // 題目5的「公布答案及解說」
+  const i5 = lesson.steps.findIndex(x => x.q === 'q5' && x.reveal);
+  await act('goStep', { step: i5 - 1 });
+  await act('goStep', { step: i5 });
+  const r5 = await st();
+  assert.equal(r5.question.revealed, true); assert.match(r5.question.correct.text, /四角錐也有5個面/);
   // 公布掃描結果一步：自動顯示各組所選問題的結果
   const i6 = lesson.steps.findIndex(x => x.q === 'q6' && x.qMode === 'open');
   await act('goStep', { step: i6 });

@@ -6,6 +6,43 @@
   const esc = GD.esc;
   const CLUE_IN_SCENE = ['record', 'mudprint', 'lab']; // 這些場景本身已顯示證據
 
+  const fmtTime = sec => `${Math.floor(sec / 60)}:${String(Math.max(0, sec % 60)).padStart(2, '0')}`;
+  // 倒數計時：每0.25秒更新；時間到時觸發 gd-timer-end 事件（教師控制台會播放鐘聲）
+  function tickTimers() {
+    document.querySelectorAll('.timer[data-end]').forEach(t => {
+      const left = Math.ceil((Number(t.dataset.end) - Date.now()) / 1000);
+      if (left > 0) { t.textContent = fmtTime(left); t.classList.toggle('soon', left <= 10); }
+      else if (!t.classList.contains('up')) {
+        t.textContent = '時間到！'; t.classList.add('up'); t.classList.remove('soon');
+        document.dispatchEvent(new CustomEvent('gd-timer-end'));
+      }
+    });
+  }
+  setInterval(tickTimers, 250);
+  GD.tickTimers = tickTimers;
+  GD.fmtTime = fmtTime;
+
+  // 重温：嫌疑人特徵簿（答案由老師逐項顯示）
+  const FIELDS = [
+    ['baseCount', '底的數量', s => s.baseCount], ['baseShape', '底的形狀', s => s.baseShape],
+    ['sideCount', '側面的數量', s => s.sideCount], ['sideShape', '側面的形狀', s => s.sideShape],
+    ['totalFaces', '面的總數', s => s.totalFaces], ['hasCurvedSurface', '曲面', s => (s.hasCurvedSurface ? '有' : '沒有')],
+  ];
+  let endCache = {};
+  let prevShown = null;
+  function featureBookHTML(P, suspects) {
+    const shown = new Set(P.featureRevealed || []);
+    const before = prevShown || shown;
+    prevShown = shown;
+    return `<div class="fbook">${(suspects || []).map(s => `<div class="fcard">
+        <button type="button" class="fname" data-feat="${s.id}:*"><img src="${s.image}" alt=""><span>${esc(s.name)}</span></button>
+        <table>${FIELDS.map(([k, label, val]) => {
+          const on = shown.has(`${s.id}:${k}`);
+          const isNew = on && !before.has(`${s.id}:${k}`);
+          return `<tr><td>${label}</td><td><button type="button" class="fval ${on ? 'on' : ''}${isNew ? ' new' : ''}" data-feat="${s.id}:${k}">${on ? esc(val(s)) : '？'}</button></td></tr>`;
+        }).join('')}</table></div>`).join('')}</div>`;
+  }
+
   GD.renderStage = function (root, P, suspects) {
     if (!root.dataset.ready) {
       root.innerHTML = `<div class="st-top"><span class="st-title"></span><span class="st-place"></span></div>
@@ -19,7 +56,16 @@
     // 中間：題目／口頭提問
     const q = P.question;
     let focus = '';
-    if (P.showShapes) {
+    if (P.featureBook) {
+      focus += featureBookHTML(P, suspects);
+    } else if (P.discuss) {
+      // 小組討論：倒數計時
+      if (endCache.k !== P.discuss.startedAt) endCache = { k: P.discuss.startedAt, end: P.discuss.startedAt + P.discuss.seconds * 1000 + (Date.now() - P.serverNow) };
+      const end = endCache.end;
+      focus += `<div class="focus-card discuss-card"><span class="tag oral">🗣️ 小組討論</span>
+        <div class="q-big">${esc(P.discuss.text)}</div>
+        <div class="timer" data-end="${Math.round(end)}">${fmtTime(P.discuss.seconds)}</div></div>`;
+    } else if (P.showShapes) {
       // 重温：8個立體圖形同時在投影及 iPad 顯示
       focus += `<div class="focus-card shapes-card"><div class="prompt-big">💬 ${esc(P.prompt || '各個立體圖形有甚麼特徵？')}</div>
         <div class="st-shapes">${(suspects || []).map(s => `<figure><img src="${s.image}" alt=""><figcaption>${esc(s.name)}</figcaption></figure>`).join('')}</div></div>`;
@@ -35,7 +81,11 @@
         if (!oral && q.options && (q.type === 'tf' || q.type === 'scan')) {
           focus += `<div class="q-opts">${q.options.map(o => `<span>${q.type === 'scan' ? esc(o.id) + '. ' : ''}${esc(o.text)}</span>`).join('')}</div>`;
         }
-        if (q.revealed && q.correct) focus += `<div class="q-answer">📢 ${esc(q.correct.text)}</div>`;
+        if (q.revealed && q.correct) {
+          const pics = (q.correct.choices || [q.correct.choice]).map(id => (q.options || []).find(o => o.id === id)).filter(o => o && o.image)
+            .map(o => `<figure><img src="${o.image}" alt=""><figcaption>${esc(o.text)}</figcaption></figure>`).join('');
+          focus += `<div class="q-answer"><b>📢 答案及解說</b>${pics ? `<div class="ans-pics">${pics}</div>` : ''}<div>${esc(q.correct.text)}</div></div>`;
+        }
         if (q.type === 'scan' && P.scan.length) focus += `<div class="q-scan">${P.scan.map(r => `<div>📡 ${esc(r.id)}. ${esc(r.text)} → <b>${esc(r.reply)}</b></div>`).join('')}</div>`;
       }
       if (P.prompt) focus += `<div class="prompt-big ${q ? 'sub' : ''}">💬 ${esc(P.prompt)}</div>`;
@@ -47,7 +97,9 @@
     if (fEl.dataset.html !== focus) { fEl.innerHTML = focus; fEl.dataset.html = focus; }
     const prog = fEl.querySelector('.prog');
     if (prog) prog.textContent = `${P.progress.submitted} / ${P.progress.joined}`;
-    root.classList.toggle('focused', !!(q || P.prompt || P.showShapes));
+    root.classList.toggle('focused', !!(q || P.prompt || P.showShapes || P.featureBook || P.discuss));
+    root.classList.toggle('book-mode', !!P.featureBook);
+    tickTimers();
 
     // 證據（場景本身未顯示時）
     const c = P.stage.clue;

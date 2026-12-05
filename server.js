@@ -190,7 +190,11 @@ function serveStatic(req, res, pathname) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('找不到頁面'); }
     const ext = path.extname(file);
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': (ext === '.svg' || ext === '.webp') ? 'public, max-age=86400' : 'no-cache', ...SEC_HEADERS });
+    // 有版本號的圖片可長期快取；其他檔案每次都向伺服器確認是否有更新
+    const versioned = /[?&]v=/.test(req.url);
+    const lastMod = st.mtime.toUTCString();
+    if (!versioned && req.headers['if-modified-since'] === lastMod) { res.writeHead(304); return res.end(); }
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : 'no-cache', 'Last-Modified': lastMod, ...SEC_HEADERS });
     fs.createReadStream(file).pipe(res);
   });
 }

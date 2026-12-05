@@ -20,6 +20,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // 測試瀏覽器沒有真正的語音：以替身記錄會讀出的內容
   await tctx.addInitScript(() => {
     window.__spoken = [];
+    window.__sfxLog = [];
     const voice = { name: 'Sinji', lang: 'zh-HK', localService: true };
     const fake = { speaking: false, paused: false, getVoices: () => [voice], cancel() { window.__spoken.push('<cancel>'); }, pause() {}, resume() {},
       speak(u) { window.__spoken.push(`${u.lang}|${u.voice && u.voice.name}|${u.text}`); }, addEventListener() {} };
@@ -86,9 +87,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await S1.screenshot({ path: `${OUT}/05-student-shapes.png` });
   await T.screenshot({ path: `${OUT}/06-teacher-shapes.png` });
   log('重温：學生及老師畫面同時顯示8個立體圖形；特徵簿仍未開放');
+  // 第8步：老師逐項顯示特徵簿答案
   await next(); await stepIs(8);
+  await T.waitForSelector('#stage .fbook .fcard:nth-child(8)');
+  assert.equal(await T.$$eval('#stage .fval.on', b => b.length), 0, '答案暫時隱藏');
+  assert.equal(await T.$$eval('#stage .fval', b => b.filter(x => x.textContent === '？').length), 48);
+  await T.click('#stage .fval[data-feat="1:baseCount"]');
+  await T.waitForSelector('#stage .fval.on[data-feat="1:baseCount"]:has-text("2")');
+  await P.waitForSelector('#stage .fval.on[data-feat="1:baseCount"]');
+  await T.click('#stage .fname[data-feat="4:*"]');
+  await T.waitForFunction(() => document.querySelectorAll('#stage .fval.on[data-feat^="4:"]').length === 6);
+  assert.ok(await S1.isDisabled('#openBook'));
+  await S1.waitForSelector('#main .shapes-title:has-text("一起完成嫌疑人特徵簿")');
+  await T.screenshot({ path: `${OUT}/08-teacher-featurebook.png` });
+  log('重温特徵簿：答案暫時隱藏，老師點一下逐項顯示（亦可整張卡）；投影同步');
+  await next(); await stepIs(9);
   await S1.waitForSelector('#openBook:not([disabled])');
-  log('完成重温後，特徵簿開放');
+  log('完成重温特徵簿後，學生特徵簿開放');
 
   // 特徵簿
   await S1.tap('#openBook'); await S1.waitForSelector('#bookView:not(.hidden) .card[data-id="8"]');
@@ -111,7 +126,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   await T.waitForSelector('#ansBody:has-text("各組仍有嫌疑人數")', { state: 'attached' });
   await next();
-  await stepIs(9);
+  await stepIs(10);
   await P.waitForSelector('#stage .focus-card:has-text("你需要知道小偷的甚麼資料")');
   await sleep(300);
   assert.equal(await S1.$('#main .q-title'), null, 'iPad 不應顯示題目1');
@@ -121,9 +136,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   assert.ok(!(await spoken()).includes('請口頭回答') && !(await spoken()).includes('請在 iPad 作答'), '旁白不提醒回答方式');
   log('題目1：在教師主畫面及投影以大字顯示，iPad 不顯示；廣東話讀出題目');
 
-  await next(); await next(); await next(); await stepIs(12);
+  // 第11步：小組討論頁（倒數計時）
+  await next(); await stepIs(11);
+  await T.waitForSelector('#stage .discuss-card .timer');
+  await S1.waitForSelector('#main .discuss #dTimer');
+  const t1 = await T.textContent('#stage .timer');
+  assert.match(t1, /^1:(2|3)\d$/);
+  await T.screenshot({ path: `${OUT}/09-teacher-discuss.png` });
+  log('題目1之後：小組討論頁，老師及學生畫面同步倒數');
+  await next(); await stepIs(12);
+  await T.waitForSelector('#stage .clue-banner:has-text("六個調查方向")');
+  log('討論後才顯示六個調查方向');
+
+  await next(); await next(); await stepIs(14);
   await S1.waitForSelector('#main .evidence-card:has-text("小偷沒有曲面")');
-  await next(); await stepIs(13);
+  await next(); await stepIs(15);
   await S1.waitForSelector('#main .q-title:has-text("應排除哪些嫌疑人")');
   assert.equal(await S1.$('textarea'), null);
   assert.equal(await S1.$$eval('#main .choice img', i => i.length), 8, '答案旁顯示立體圖形');
@@ -141,12 +168,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await T.click('#ansBtn');
   log('題目2：學生選擇；教師即時看到答案；畫面不會閃動');
 
-  await next(); await stepIs(14);
+  await next(); await stepIs(16);
   await S2.tap('#closeBook');
   await S2.waitForSelector('#main .pill:has-text("作答已結束")');
-  log('下一步自動停止作答');
+  await T.waitForSelector('#stage .q-answer:has-text("答案及解說")');
+  await T.waitForSelector('#stage .ans-pics figure:nth-child(2)');
+  await S2.waitForSelector('#main .reveal:has-text("圓柱和圓錐")');
+  log('下一步自動停止作答，並顯示答案及解說（附立體圖形）');
 
-  await next(); await next(); await next(); await stepIs(17);
+  await next(); await next(); await next(); await stepIs(19);
   await P.waitForSelector('#stage .focus-card:has-text("哪個立體圖形有機會留下四邊形的泥印")');
   await S2.waitForSelector('#main .q-title:has-text("哪個立體圖形有機會留下四邊形的泥印")');
   await S2.waitForSelector('#main .mud');
@@ -161,7 +191,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await T.waitForSelector('#ttsLabel:has-text("旁白已關")');
   const before = (await T.evaluate(() => window.__spoken.length));
 
-  await next(); await stepIs(18);
+  await next(); await stepIs(20);
   await P.waitForSelector('#stage .focus-card:has-text("為甚麼所有角柱和四角錐仍然有嫌疑")');
   await sleep(300);
   assert.equal(await S2.$('#main .q-title'), null, 'iPad 不應顯示題目4');
@@ -181,6 +211,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await s2ctx.setOffline(false);
   await S2.waitForSelector('#offline.hidden', { state: 'attached', timeout: 15000 });
   log('網絡中斷時的操作在重新連線後自動同步');
+
+  // 第23步：題目5 答案及解說
+  await T.click('#more');
+  const i5 = await T.$$eval('#jump option', os => os.findIndex(o => o.textContent.includes('公布答案及解說：題目5')) - 1);
+  await T.selectOption('#jump', String(i5));
+  await stepIs(i5 + 1); await sleep(320);
+  assert.equal(i5 + 1, 23);
+  await T.waitForSelector('#stage .q-answer:has-text("四角錐也有5個面")');
+  await T.waitForFunction(() => window.__spoken.some(x => x.includes('答案及解說：不一定')));
+  await T.screenshot({ path: `${OUT}/23-teacher-q5-answer.png` });
+  log('第23步：顯示題目5的答案及解說（不再只重複題目），並讀出解說');
 
   // ⋯ 選單跳到題目6
   await T.click('#more');
@@ -213,6 +254,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await T.keyboard.press('ArrowRight');
   await T.waitForFunction(c => document.querySelector('#where').textContent === c, here);
   log('題目8口頭；上一步及鍵盤翻頁');
+  const sfx = await T.evaluate(() => window.__sfxLog);
+  for (const n of ['powerDown', 'alarm', 'discover', 'chime', 'answer', 'pop', 'tick', 'fanfare']) assert.ok(sfx.includes(n), '音效 ' + n);
+  await T.evaluate(() => document.dispatchEvent(new CustomEvent('gd-timer-end')));
+  assert.ok((await T.evaluate(() => window.__sfxLog)).includes('bell'));
+  log('音效：停電、警報、發現線索、題目、答案、顯示特徵、提交、破案、討論時間到');
 
   const home = await (await s1ctx.newPage());
   await home.goto(BASE + '/?new=1');

@@ -24,6 +24,11 @@
   });
   const toggle = (pop, btn) => { const on = $(pop).classList.toggle('hidden'); $(btn).classList.toggle('on', !on); };
   $('#notesBtn').addEventListener('click', () => toggle('#notesPop', '#notesBtn'));
+  // 重温特徵簿：點一下「？」顯示答案；點名稱顯示整張卡
+  $('#stage').addEventListener('click', e => {
+    const b = e.target.closest('[data-feat]');
+    if (b) act('revealFeature', { key: b.dataset.feat });
+  });
 
   // ---------- 廣東話旁白 ----------
   const N = GD.narrator;
@@ -52,13 +57,17 @@
   function narration(P) {
     const q = P.question;
     if (P.showShapes) return { key: 'shapes', lines: [P.prompt || '各個立體圖形有甚麼特徵？'] };
+    if (P.featureBook) return { key: 'book', lines: ['我們一起完成嫌疑人特徵簿。'] };
+    if (P.discuss) return { key: 'discuss|' + P.discuss.startedAt, lines: ['小組討論：' + P.discuss.text] };
     if (q || P.prompt) {
       const lines = [];
-      if (q) {
+      if (q && q.revealed && q.correct) {
+        lines.push('答案及解說：' + q.correct.text);
+      } else if (q) {
         lines.push(`題目${q.no}：${q.prompt}`);
       }
       if (P.prompt) lines.push(P.prompt);
-      return { key: `q|${q ? q.id + q.status : ''}|${P.prompt || ''}`, lines };
+      return { key: `q|${q ? q.id + q.status + q.revealed : ''}|${P.prompt || ''}`, lines };
     }
     const sc = P.story.scenes[P.story.scene];
     if (!sc || !P.story.playing) return { key: speakKey, lines: speakLines };
@@ -68,14 +77,46 @@
     if (c && c.items && !['record', 'mudprint', 'lab'].includes(sc.type)) lines.push(c.title + '：' + c.items.join('，'));
     return { key: `s|${P.story.token}|${P.story.scene}|${c ? c.title : ''}`, lines };
   }
-  function narrate(P, first) {
+  function narrate(P, first, delay) {
     const n = narration(P);
     if (n.key === speakKey) return;
     speakKey = n.key; speakLines = n.lines;
     if (first) return; // 打開或重新整理頁面時不自動讀出
     warnNoVoice();
-    N.say(speakLines);
+    const lines = speakLines;
+    if (delay) setTimeout(() => { if (speakLines === lines) N.say(lines); }, delay);
+    else N.say(lines);
   }
+
+  // ---------- 音效 ----------
+  let prev = null;
+  const SCENE_SFX = { blackout: 'powerDown', gemGone: 'alarm', solved: 'fanfare', scanner: 'scan' };
+  // 比較前後狀態，決定播放甚麼音效；回傳延遲旁白的毫秒數
+  function soundFor(P, T) {
+    const sc = P.story.scenes[P.story.scene] || {};
+    const cur = {
+      story: `${P.story.token}|${P.story.scene}`, scene: sc.type, clue: P.stage.clue ? P.stage.clue.title : '',
+      q: P.question ? `${P.question.id}|${P.question.status}` : '', rev: !!(P.question && P.question.revealed),
+      focus: `${!!P.showShapes}|${!!P.featureBook}|${P.discuss ? P.discuss.startedAt : ''}|${P.prompt || ''}`,
+      feat: (P.featureRevealed || []).length,
+      subs: T.groups.reduce((n, g) => n + Object.keys(g.answers).length, 0),
+    };
+    const p = prev; prev = cur;
+    if (!p) return 0;
+    let name = null;
+    if (cur.rev && !p.rev) name = 'answer';
+    else if (cur.clue && cur.clue !== p.clue) name = 'discover';
+    else if (cur.story !== p.story && SCENE_SFX[cur.scene]) name = SCENE_SFX[cur.scene];
+    else if (cur.q !== p.q && cur.q) name = 'chime';
+    else if (cur.focus !== p.focus) name = cur.focus.startsWith('false|false||') && !P.prompt ? 'whoosh' : 'chime';
+    else if (cur.story !== p.story) name = 'whoosh';
+    else if (cur.feat > p.feat) name = 'pop';
+    else if (cur.subs > p.subs) name = 'tick';
+    if (!name) return 0;
+    GD.sfx.play(name);
+    return { powerDown: 1300, alarm: 1500, fanfare: 1400, scan: 1000, discover: 600, answer: 600 }[name] || 0;
+  }
+  document.addEventListener('gd-timer-end', () => GD.sfx.play('bell'));
   $('#ansBtn').addEventListener('click', () => toggle('#ansPop', '#ansBtn'));
   document.querySelectorAll('.pop [data-close]').forEach(b => b.addEventListener('click', () => {
     const pop = b.closest('.pop'); pop.classList.add('hidden');
@@ -99,6 +140,7 @@
         <select id="jump" aria-label="跳到某一步"><option value="">跳到某一步…</option>${L.steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(s.title)}</option>`).join('')}</select>
         <button data-m="story" type="button">🔁 重播這一幕故事</button>
         <button data-m="sayAgain" type="button">🔊 再讀一次旁白／題目</button>
+        <button data-m="sfx" type="button">${GD.sfx.on ? '🔕 關閉音效' : '🔔 開啟音效'}</button>
         <button data-m="projector" type="button">📽 另開投影視窗（有兩個螢幕時才需要）</button>
         <a href="/api/teacher/session/${code}/export.csv">⬇ 下載學生答案（CSV）</a>
         <button class="danger" data-m="delete" type="button">🗑 清除所有學生資料（試行後／下課後）</button>
@@ -112,6 +154,7 @@
       back.remove();
       if (m === 'fullscreen') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
       if (m === 'story') act('replay');
+      if (m === 'sfx') { GD.sfx.on = !GD.sfx.on; GD.toast(GD.sfx.on ? '已開啟音效' : '已關閉音效'); if (GD.sfx.on) GD.sfx.play('chime'); }
       if (m === 'sayAgain') { if (!N.on) { N.on = true; updateTtsBtn(); } N.say(speakLines); }
       if (m === 'projector') window.open('/project', 'gd_projector');
       if (m === 'logout') { await api('/api/teacher/logout', { method: 'POST' }).catch(() => {}); location.replace('/teacher-login.html'); }
@@ -137,7 +180,8 @@
   let rendered = false;
   function render() {
     GD.renderStage($('#stage'), T.projector, L.suspects);
-    narrate(T.projector, !rendered);
+    const delay = soundFor(T.projector, T);
+    narrate(T.projector, !rendered, delay);
     rendered = true;
 
     const total = L.steps.length;

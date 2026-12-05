@@ -130,13 +130,15 @@
   function renderMain(force) {
     const q = state.question;
     const key = q ? ['q', q.id, q.status, q.revealed, state.myAnswer ? state.myAnswer.updatedAt : 0, state.scan.length, !!state.culprit].join('|')
-      : ['s', state.stage.id, JSON.stringify(state.stage.clue), state.stage.task, state.scan.length, !!state.culprit, state.showShapes].join('|');
+      : ['s', state.stage.id, JSON.stringify(state.stage.clue), state.stage.task, state.scan.length, !!state.culprit, state.showShapes, state.featureBook, state.discuss && state.discuss.startedAt].join('|');
     if (!force && key === mainKey) return;
     mainKey = key;
     const box = $('#main');
     if (q) return renderQuestion(box, q);
     draftQ = null;
     if (state.showShapes) return renderShapes(box);
+    if (state.featureBook) return renderShapes(box, '一起完成嫌疑人特徵簿', '👀 請看大螢幕，回答探長的提問。完成後，探長會開放你們的「嫌疑人特徵簿」。');
+    if (state.discuss) return renderDiscuss(box);
     renderStage(box);
   }
 
@@ -148,10 +150,28 @@
   }
 
   // 重温：8個立體圖形（只有圖形及名稱，特徵由學生口頭說出）
-  function renderShapes(box) {
-    box.innerHTML = `<h2 class="shapes-title">${esc(state.prompt || '各個立體圖形有甚麼特徵？')}</h2>
+  function renderShapes(box, title, note) {
+    box.innerHTML = `<h2 class="shapes-title">${esc(title || state.prompt || '各個立體圖形有甚麼特徵？')}</h2>
       <div class="shapes-grid">${suspects.map(s => `<figure><img src="${s.image}" alt=""><figcaption>${esc(s.name)}</figcaption></figure>`).join('')}</div>
-      <p class="shapes-note">🗣️ 請和組員討論，準備說出它們的特徵。完成後，探長會開放「嫌疑人特徵簿」。</p>`;
+      <p class="shapes-note">${esc(note || '🗣️ 請和組員討論，準備說出它們的特徵。')}</p>`;
+  }
+
+  // 小組討論（與大螢幕同步倒數）
+  let discussTimer = null;
+  function renderDiscuss(box) {
+    const d = state.discuss;
+    const end = d.startedAt + d.seconds * 1000 + (Date.now() - state.serverNow);
+    box.innerHTML = `<div class="discuss"><span class="tag-talk">🗣️ 小組討論</span><h2 class="q-title">${esc(d.text)}</h2><div class="d-timer" id="dTimer"></div><p class="shapes-note">請和組員討論，準備說出你們的想法。</p></div>`;
+    clearInterval(discussTimer);
+    const tick = () => {
+      const el = $('#dTimer');
+      if (!el) return clearInterval(discussTimer);
+      const left = Math.ceil((end - Date.now()) / 1000);
+      el.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '時間到！';
+      el.classList.toggle('up', left <= 0);
+    };
+    tick();
+    discussTimer = setInterval(tick, 500);
   }
 
   function renderStage(box) {
