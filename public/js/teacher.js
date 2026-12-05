@@ -145,7 +145,7 @@
       $('#ansBtnLabel').textContent = '學生情況';
     }
     h += `<div class="sub-h">📒 各組仍有嫌疑人數</div><div class="groups">${T.groups.length ? T.groups.map(g => `<span class="${g.online ? '' : 'off'}">${esc(g.label)} <b>${g.remaining}</b></span>`).join('') : '<span class="off">未有組別加入</span>'}</div>`;
-    $('#ansBody').innerHTML = h;
+    if ($('#ansBody').dataset.html !== h) { $('#ansBody').innerHTML = h; $('#ansBody').dataset.html = h; }
   }
 
   api('/api/teacher/lesson').then(lesson => {

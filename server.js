@@ -245,9 +245,11 @@ async function handle(req, res) {
   if (p === '/api/join' && method === 'POST') {
     const b = await readBody(req);
     const s = lesson();
-    const name = S.cleanGroupName(b.group);
-    if (!name) return json(res, 400, { error: '請輸入組別名稱' });
-    if (!s.groups[name] && Object.keys(s.groups).length >= 40) return json(res, 400, { error: '組別太多，請問老師' });
+    // 組別只需輸入號碼（不限組數）
+    const raw = String(b.group == null ? '' : b.group).normalize('NFKC').trim();
+    if (!/^\d{1,3}$/.test(raw) || Number(raw) < 1) return json(res, 400, { error: '請輸入組別號碼，例如 1' });
+    const name = String(Number(raw));
+    if (!s.groups[name] && Object.keys(s.groups).length >= 999) return json(res, 400, { error: '組別太多，請問老師' });
     const g64 = Buffer.from(name, 'utf8').toString('base64url');
     const nonce = crypto.randomBytes(12).toString('base64url');
     const token = `${g64}.${nonce}.${sign(`s.${g64}.${nonce}`)}`;

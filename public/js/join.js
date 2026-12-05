@@ -18,14 +18,15 @@
 
   const input = $('#group');
   input.addEventListener('input', () => {
-    $('#enter').disabled = !input.value.trim();
+    input.value = input.value.normalize('NFKC').replace(/[^0-9]/g, '').slice(0, 3);
+    $('#enter').disabled = !input.value;
     $('#err').textContent = '';
   });
 
   $('#joinForm').addEventListener('submit', async e => {
     e.preventDefault();
     const group = input.value.trim();
-    if (!group) { $('#err').textContent = '請輸入組別名稱'; input.focus(); return; }
+    if (!/^\d+$/.test(group) || Number(group) < 1) { $('#err').textContent = '請輸入組別號碼，例如 1'; input.focus(); return; }
     $('#enter').disabled = true;
     try {
       const r = await api('/api/join', { method: 'POST', body: { group } });

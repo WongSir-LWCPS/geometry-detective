@@ -28,7 +28,7 @@
       if (q) {
         const oral = q.type === 'oral';
         const tag = oral ? '<span class="tag oral">🗣️ 請口頭回答</span>'
-          : q.status === 'open' ? `<span class="tag ipad">📱 請在 iPad 作答 · 已提交 ${P.progress.submitted} / ${P.progress.joined} 組</span>`
+          : q.status === 'open' ? '<span class="tag ipad">📱 請在 iPad 作答 · 已提交 <span class="prog"></span> 組</span>'
           : '<span class="tag done">作答已結束</span>';
         focus += `${tag}<div class="q-no">題目${q.no}</div><div class="q-big">${esc(q.prompt)}</div>`;
         if (q.figure === 'mud') focus += '<div class="mud-rect" aria-label="長方形泥印"></div>';
@@ -42,8 +42,11 @@
       focus += '</div>';
     }
     if (P.projected) focus += `<div class="proj-ans"><b>🕵️ ${esc(P.projected.label)}：</b>${esc(P.projected.answer)}</div>`;
+    // 只在內容真正改變時才重新繪畫（避免每組提交答案時畫面閃動）
     const fEl = root.querySelector('.st-focus');
     if (fEl.dataset.html !== focus) { fEl.innerHTML = focus; fEl.dataset.html = focus; }
+    const prog = fEl.querySelector('.prog');
+    if (prog) prog.textContent = `${P.progress.submitted} / ${P.progress.joined}`;
     root.classList.toggle('focused', !!(q || P.prompt || P.showShapes));
 
     // 證據（場景本身未顯示時）

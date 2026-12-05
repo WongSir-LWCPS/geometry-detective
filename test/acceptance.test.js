@@ -86,11 +86,13 @@ test('1. 學生不需課堂代碼，自行輸入組別名稱加入（不限組�
   assert.equal(j1.status, 200); assert.equal(j2.status, 200);
   tok1 = j1.json.token; tok2 = j2.json.token;
   assert.equal((await req('POST', '/api/join', { body: { group: '   ' } })).status, 400);
-  const blue = await req('POST', '/api/join', { body: { group: '藍鯨組' } });
-  assert.equal(blue.json.label, '藍鯨組');
+  assert.equal((await req('POST', '/api/join', { body: { group: '藍鯨組' } })).status, 400, '只接受號碼');
+  assert.equal((await req('POST', '/api/join', { body: { group: '0' } })).status, 400);
+  const g12 = await req('POST', '/api/join', { body: { group: '012' } });
+  assert.equal(g12.json.label, '第12組', '不限組數；前置0自動去除');
   assert.equal(j1.json.label, '第1組');
   const t = (await req('GET', `/api/teacher/session/LESSON/state`, { cookie })).json;
-  assert.deepEqual(t.groups.map(g => g.label), ['第1組', '第2組', '藍鯨組']);
+  assert.deepEqual(t.groups.map(g => g.label), ['第1組', '第2組', '第12組']);
 });
 
 test('2. 教師開放題目，學生裝置即時顯示', async () => {
@@ -301,11 +303,20 @@ test('課堂流程：按步驟前進及後退，狀態一致', async () => {
   assert.deepEqual((await st()).scan, [], '未到公布一步前不顯示');
   await act('goStep', { step: i6 + 1 });
   assert.deepEqual((await st()).scan.map(x => x.reply), ['2個']);
+  // 題目6：每組只看到自己所選問題的掃描結果；投影顯示各組所選
+  await act('goStep', { step: i6 });
+  await req('POST', '/api/student/answer', { headers: { 'X-Group-Token': tok2 }, body: { questionId: 'q6', answer: { choice: 'E' } } });
+  await act('goStep', { step: i6 + 1 });
+  assert.deepEqual((await st()).scan.map(x => x.id), ['A']);
+  assert.deepEqual((await req('GET', '/api/student/state', { headers: { 'X-Group-Token': tok2 } })).json.scan.map(x => x.id), ['E']);
+  const pv = sse(`/api/project/${code}/stream`, cookie);
+  assert.deepEqual((await pv.waitFor(() => true)).scan.map(x => x.id), ['A', 'E']);
+  pv.close();
 });
 
 test('口頭題目（題目1、3、8）只在投影顯示，學生 iPad 不顯示亦不能作答；所有題目不需寫原因', async () => {
   const lesson = (await req('GET', '/api/teacher/lesson', { cookie })).json;
-  for (const qid of ['q1', 'q3', 'q8']) {
+  for (const qid of ['q1', 'q3', 'q4', 'q8']) {
     const q = lesson.questions.find(x => x.id === qid);
     assert.equal(q.type, 'oral');
     await act('openQuestion', { qid });
