@@ -138,12 +138,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // 第11步：小組討論頁（倒數計時）
   await next(); await stepIs(11);
-  await T.waitForSelector('#stage .discuss-card .timer');
-  await S1.waitForSelector('#main .discuss #dTimer');
-  const t1 = await T.textContent('#stage .timer');
-  assert.match(t1, /^1:(2|3)\d$/);
+  await T.waitForSelector('#stage .discuss-card:has-text("小組討論")');
+  await S1.waitForSelector('#main .discuss:has-text("小組討論")');
+  assert.equal(await T.$('#stage .timer'), null, '不用計時');
+  assert.equal(await S1.$('#dTimer'), null);
   await T.screenshot({ path: `${OUT}/09-teacher-discuss.png` });
-  log('題目1之後：小組討論頁，老師及學生畫面同步倒數');
+  log('題目1之後：小組討論頁（不計時）');
   await next(); await stepIs(12);
   await T.waitForSelector('#stage .clue-banner:has-text("六個調查方向")');
   log('討論後才顯示六個調查方向');

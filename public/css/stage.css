@@ -66,3 +66,4 @@
 .fval.new { animation: pop .35s ease; }
 .fbook ~ *, .stage.book-mode .focus-card { animation: none; }
 @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: none; } }
+.discuss-note { margin-top: 2cqh; font-size: clamp(16px, 3.6cqh, 40px); font-weight: 800; color: #5b2cc9; }

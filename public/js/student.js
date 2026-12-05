@@ -161,8 +161,9 @@
   function renderDiscuss(box) {
     const d = state.discuss;
     const end = d.startedAt + d.seconds * 1000 + (Date.now() - state.serverNow);
-    box.innerHTML = `<div class="discuss"><span class="tag-talk">🗣️ 小組討論</span><h2 class="q-title">${esc(d.text)}</h2><div class="d-timer" id="dTimer"></div><p class="shapes-note">請和組員討論，準備說出你們的想法。</p></div>`;
+    box.innerHTML = `<div class="discuss"><span class="tag-talk">🗣️ 小組討論</span><h2 class="q-title">${esc(d.text)}</h2>${d.seconds ? '<div class="d-timer" id="dTimer"></div>' : ''}<p class="shapes-note">請和組員討論，準備說出你們的想法。</p></div>`;
     clearInterval(discussTimer);
+    if (!d.seconds) return;
     const tick = () => {
       const el = $('#dTimer');
       if (!el) return clearInterval(discussTimer);

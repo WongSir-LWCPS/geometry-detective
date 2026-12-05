@@ -310,7 +310,7 @@ test('課堂流程：按步驟前進及後退，狀態一致', async () => {
   assert.ok(lesson.steps[id + 1].clue);
   await act('goStep', { step: id });
   const dv = await st();
-  assert.equal(dv.discuss.seconds, 90); assert.equal(dv.question, null);
+  assert.equal(dv.discuss.seconds, 0, '不用計時'); assert.equal(dv.question, null);
   // 題目5的「公布答案及解說」
   const i5 = lesson.steps.findIndex(x => x.q === 'q5' && x.reveal);
   await act('goStep', { step: i5 - 1 });

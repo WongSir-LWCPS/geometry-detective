@@ -64,7 +64,7 @@
       const end = endCache.end;
       focus += `<div class="focus-card discuss-card"><span class="tag oral">🗣️ 小組討論</span>
         <div class="q-big">${esc(P.discuss.text)}</div>
-        <div class="timer" data-end="${Math.round(end)}">${fmtTime(P.discuss.seconds)}</div></div>`;
+        ${P.discuss.seconds ? `<div class="timer" data-end="${Math.round(end)}">${fmtTime(P.discuss.seconds)}</div>` : '<div class="discuss-note">請和組員討論，準備說出你們的想法。</div>'}</div>`;
     } else if (P.showShapes) {
       // 重温：8個立體圖形同時在投影及 iPad 顯示
       focus += `<div class="focus-card shapes-card"><div class="prompt-big">💬 ${esc(P.prompt || '各個立體圖形有甚麼特徵？')}</div>
