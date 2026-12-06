@@ -4,7 +4,7 @@
   'use strict';
   const GD = window.GD;
   const esc = GD.esc;
-  const CLUE_IN_SCENE = ['record', 'mudprint', 'lab']; // 這些場景本身已顯示證據
+  const CLUE_IN_SCENE = ['record', 'mudprint', 'lab', 'caught']; // 這些場景本身已顯示證據
 
   const fmtTime = sec => `${Math.floor(sec / 60)}:${String(Math.max(0, sec % 60)).padStart(2, '0')}`;
   // 倒數計時：每0.25秒更新；時間到時觸發 gd-timer-end 事件（教師控制台會播放鐘聲）

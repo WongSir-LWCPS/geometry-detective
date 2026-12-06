@@ -88,9 +88,12 @@
     }
     const sc = P.story.scenes[P.story.scene];
     if (!sc || !P.story.playing) return { key: speakKey, lines: speakLines };
-    const lines = sc.lines.slice();
     const c = P.stage.clue;
-    if (c && c.text && ['record', 'mudprint', 'lab'].includes(sc.type)) lines.push('證據：' + c.text);
+    const sKey = `s|${P.story.token}|${P.story.scene}|`;
+    // 同一幕只是新公布線索：只讀線索，不重複整段故事
+    const onlyClue = speakKey && speakKey.startsWith(sKey) && c && c.text && sc.type.startsWith('accomplice');
+    const lines = onlyClue ? [] : sc.lines.slice();
+    if (c && c.text && ['record', 'mudprint', 'lab', 'accomplice', 'accomplice2', 'accomplice3'].includes(sc.type)) lines.push(c.title + '：' + c.text);
     if (c && c.items && !['record', 'mudprint', 'lab'].includes(sc.type)) lines.push(c.title + '：' + c.items.join('，'));
     return { key: `s|${P.story.token}|${P.story.scene}|${c ? c.title : ''}`, lines };
   }
@@ -111,7 +114,7 @@
   const SCENE_SFX = {
     planet: 'sparkle', museum: 'sparkle', blackout: 'powerDown', gemGone: 'alarm', suspects: 'suspense', detective: 'chime',
     meeting: 'chime', security: 'computer', record: 'computer', backdoor: 'footsteps', mudprint: 'discover', lab: 'computer',
-    scanner: 'scan', report: 'suspense', solved: 'fanfare', challenge: 'sparkle', interrogate: 'suspense', accomplice: 'alarm',
+    scanner: 'scan', report: 'suspense', solved: 'fanfare', challenge: 'sparkle', interrogate: 'suspense', accomplice: 'alarm', accomplice2: 'footsteps', accomplice3: 'computer', caught: 'fanfare',
   };
   // 比較前後狀態，決定播放甚麼音效；回傳延遲旁白的毫秒數
   function soundFor(P, T) {

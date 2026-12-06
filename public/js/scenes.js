@@ -67,6 +67,15 @@
       };
     },
     accomplice: () => ({ bg: BG.museum, motion: 'm-zoomin', ov: `<div class="ov-alarm"></div>${ribbon('🚨 還有共犯！', 1, 'red')}<div class="ov-big q appear" style="animation-delay:2.2s">？</div>` }),
+    accomplice2: () => ({ bg: BG.museum, motion: 'm-pan', dim: true, ov: `${ribbon('目擊證人：保安員', .2)}<div class="ov-bubble appear" style="animation-delay:1s">「它只有1個底！」</div>` }),
+    accomplice3: () => ({ bg: BG.security, motion: 'm-zoomin', dim: true, ov: '<div class="ov-tag blink">📡 大門感應器紀錄讀取中…</div>' }),
+    caught: ctx => {
+      const a = (ctx.suspects || []).find(s => s.id === 7);
+      return {
+        bg: BG.recovered, motion: 'm-zoomout',
+        ov: `${ribbon('成功捉拿共犯！', .2, 'green')}${a ? `<figure class="ov-culprit appear" style="animation-delay:.8s"><img src="${a.image}" alt=""><figcaption>共犯：${esc(a.name)}</figcaption></figure>` : ''}`,
+      };
+    },
     challenge: () => ({ bg: BG.museum, motion: 'm-still', dim: true, ov: `<div class="ov-star float">⭐<span>離堂挑戰</span></div>` }),
   };
 
