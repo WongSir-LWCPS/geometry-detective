@@ -53,6 +53,21 @@
   });
   updateTtsBtn();
 
+  // 音效：與旁白分開控制
+  function updateSfxBtn() {
+    const on = GD.sfx.on;
+    $('#sfxBtn').classList.toggle('on', on);
+    $('#sfxBtn').setAttribute('aria-pressed', String(on));
+    $('#sfxBtn').firstChild.textContent = on ? '🔔' : '🔕';
+    $('#sfxLabel').textContent = on ? '音效' : '音效已關';
+  }
+  $('#sfxBtn').addEventListener('click', () => {
+    GD.sfx.on = !GD.sfx.on;
+    updateSfxBtn();
+    if (GD.sfx.on) GD.sfx.play('chime'); // 試聽
+  });
+  updateSfxBtn();
+
   // 決定這一刻應讀出甚麼：題目／提問，或故事旁白
   function narration(P) {
     const q = P.question;
@@ -90,7 +105,12 @@
 
   // ---------- 音效 ----------
   let prev = null;
-  const SCENE_SFX = { blackout: 'powerDown', gemGone: 'alarm', solved: 'fanfare', scanner: 'scan' };
+  // 每一幕故事都有音效
+  const SCENE_SFX = {
+    planet: 'sparkle', museum: 'sparkle', blackout: 'powerDown', gemGone: 'alarm', suspects: 'suspense', detective: 'chime',
+    meeting: 'chime', security: 'computer', record: 'computer', backdoor: 'footsteps', mudprint: 'discover', lab: 'computer',
+    scanner: 'scan', report: 'suspense', solved: 'fanfare', challenge: 'sparkle',
+  };
   // 比較前後狀態，決定播放甚麼音效；回傳延遲旁白的毫秒數
   function soundFor(P, T) {
     const sc = P.story.scenes[P.story.scene] || {};
@@ -114,7 +134,7 @@
     else if (cur.subs > p.subs) name = 'tick';
     if (!name) return 0;
     GD.sfx.play(name);
-    return { powerDown: 1300, alarm: 1500, fanfare: 1400, scan: 1000, discover: 600, answer: 600 }[name] || 0;
+    return { powerDown: 1300, alarm: 1500, fanfare: 1400, scan: 1000, discover: 600, answer: 600, suspense: 1200, footsteps: 1200, sparkle: 500, computer: 600 }[name] || 0;
   }
   document.addEventListener('gd-timer-end', () => GD.sfx.play('bell'));
   $('#ansBtn').addEventListener('click', () => toggle('#ansPop', '#ansBtn'));
@@ -140,7 +160,6 @@
         <select id="jump" aria-label="跳到某一步"><option value="">跳到某一步…</option>${L.steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(s.title)}</option>`).join('')}</select>
         <button data-m="story" type="button">🔁 重播這一幕故事</button>
         <button data-m="sayAgain" type="button">🔊 再讀一次旁白／題目</button>
-        <button data-m="sfx" type="button">${GD.sfx.on ? '🔕 關閉音效' : '🔔 開啟音效'}</button>
         <button data-m="projector" type="button">📽 另開投影視窗（有兩個螢幕時才需要）</button>
         <a href="/api/teacher/session/${code}/export.csv">⬇ 下載學生答案（CSV）</a>
         <button class="danger" data-m="delete" type="button">🗑 清除所有學生資料（試行後／下課後）</button>
@@ -154,7 +173,6 @@
       back.remove();
       if (m === 'fullscreen') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
       if (m === 'story') act('replay');
-      if (m === 'sfx') { GD.sfx.on = !GD.sfx.on; GD.toast(GD.sfx.on ? '已開啟音效' : '已關閉音效'); if (GD.sfx.on) GD.sfx.play('chime'); }
       if (m === 'sayAgain') { if (!N.on) { N.on = true; updateTtsBtn(); } N.say(speakLines); }
       if (m === 'projector') window.open('/project', 'gd_projector');
       if (m === 'logout') { await api('/api/teacher/logout', { method: 'POST' }).catch(() => {}); location.replace('/teacher-login.html'); }

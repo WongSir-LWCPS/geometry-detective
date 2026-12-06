@@ -90,6 +90,7 @@
         if (q.type === 'scan' && P.scan.length) focus += `<div class="q-scan">${P.scan.map(r => `<div>📡 ${esc(r.id)}. ${esc(r.text)} → <b>${esc(r.reply)}</b></div>`).join('')}</div>`;
       }
       if (P.prompt) focus += `<div class="prompt-big ${q ? 'sub' : ''}">💬 ${esc(P.prompt)}</div>`;
+      if (P.compare && !q) focus += `<div class="cmp-wrap">${GD.compareHTML(P.compare)}</div>`;
       focus += '</div>';
     }
     if (P.projected) focus += `<div class="proj-ans"><b>🕵️ ${esc(P.projected.label)}：</b>${esc(P.projected.answer)}</div>`;

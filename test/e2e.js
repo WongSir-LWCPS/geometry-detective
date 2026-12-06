@@ -258,11 +258,29 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await T.keyboard.press('ArrowRight');
   await T.waitForFunction(c => document.querySelector('#where').textContent === c, here);
   log('題目8口頭；上一步及鍵盤翻頁');
+  // 追問：如何分辨四角柱和五角錐
+  await sleep(400); await next();
+  await T.waitForSelector('#stage .prompt-big:has-text("如果要分辨四角柱和五角錐")');
+  await T.waitForSelector('#stage .compare th:has-text("四角柱") + th:has-text("五角錐")');
+  await P.waitForSelector('#stage .compare th:has-text("五角錐")');
+  await T.screenshot({ path: `${OUT}/30-teacher-followup.png` });
+  log('總結前追問：如何分辨四角柱和五角錐（顯示兩者資料）');
+  // 音效與旁白分開：關閉旁白後音效仍然播放；關閉音效後不再播放
+  await T.click('#ttsBtn'); await T.waitForSelector('#ttsLabel:has-text("旁白已關")');
+  const n0 = await T.evaluate(() => window.__sfxLog.length);
+  await T.click('#prev'); await sleep(500);
+  assert.ok((await T.evaluate(() => window.__sfxLog.length)) > n0, '旁白關閉時仍有音效');
+  await T.click('#sfxBtn'); await T.waitForSelector('#sfxLabel:has-text("音效已關")');
+  const n1 = await T.evaluate(() => window.__sfxLog.length);
+  await sleep(320); await T.click('#next'); await sleep(500);
+  assert.equal(await T.evaluate(() => window.__sfxLog.length), n1, '關閉音效後不播放');
+  await T.click('#sfxBtn'); await T.click('#ttsBtn');
+  log('音效與旁白分開開關');
   const sfx = await T.evaluate(() => window.__sfxLog);
-  for (const n of ['powerDown', 'alarm', 'discover', 'chime', 'answer', 'pop', 'tick', 'fanfare']) assert.ok(sfx.includes(n), '音效 ' + n);
+  for (const n of ['sparkle', 'powerDown', 'alarm', 'suspense', 'discover', 'chime', 'answer', 'pop', 'tick', 'fanfare']) assert.ok(sfx.includes(n), '音效 ' + n);
   await T.evaluate(() => document.dispatchEvent(new CustomEvent('gd-timer-end')));
   assert.ok((await T.evaluate(() => window.__sfxLog)).includes('bell'));
-  log('音效：停電、警報、發現線索、題目、答案、顯示特徵、提交、破案、討論時間到');
+  log('音效：每幕故事（閃光、停電、警報、懸疑等）、發現線索、題目、答案、顯示特徵、提交、破案');
 
   const home = await (await s1ctx.newPage());
   await home.goto(BASE + '/?new=1');
