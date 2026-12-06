@@ -22,7 +22,7 @@ const stepIs = (T, n) => T.waitForFunction(k => document.querySelector('#where')
   const S = await (await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true })).newPage();
   await S.goto(BASE + '/'); await S.fill('#group', '3'); await S.click('#enter'); await S.waitForSelector('#conn.online');
   // 跳到第14步（公布證據一），學生排除兩位
-  await T.click('#more'); await T.selectOption('#jump', '13'); await stepIs(T, 14);
+  await T.click('#more'); await T.click('.chapters .ch:has-text("調查一")'); await T.click('.jump-steps .st[data-step="13"]'); await stepIs(T, 14);
   await S.tap('#openBook'); await S.tap('.card[data-id="4"]'); await S.tap('.card[data-id="8"]');
   await T.waitForFunction(() => /第3組\s*6/.test(document.querySelector('#ansBody').textContent));
   await sleep(500);
