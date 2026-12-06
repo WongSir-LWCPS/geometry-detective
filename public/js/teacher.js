@@ -20,6 +20,11 @@
   $('#prev').addEventListener('click', () => go((T.step ?? 0) - 1));
   $('#next').addEventListener('click', () => {
     if ($('#next').dataset.goto) return go(Number($('#next').dataset.goto));
+    if ($('#next').dataset.start) { // 題目等待中：先開始作答
+      if (busy) return;
+      busy = true;
+      return act('startAnswer').finally(() => setTimeout(() => (busy = false), 250));
+    }
     go(T.step == null ? 0 : T.step + 1);
   });
   const toggle = (pop, btn) => { const on = $(pop).classList.toggle('hidden'); $(btn).classList.toggle('on', !on); };
@@ -84,7 +89,7 @@
         if (q.testimony) q.options.forEach(o => lines.push(`${o.text}說：${o.say}`));
       }
       if (P.prompt) lines.push(P.prompt);
-      return { key: `q|${q ? q.id + q.status + q.revealed : ''}|${P.prompt || ''}`, lines };
+      return { key: `q|${q ? q.id + (q.status === 'ready' ? 'open' : q.status) + q.revealed : ''}|${P.prompt || ''}`, lines };
     }
     const sc = P.story.scenes[P.story.scene];
     if (!sc || !P.story.playing) return { key: speakKey, lines: speakLines };
@@ -132,7 +137,7 @@
     if (cur.rev && !p.rev) name = P.question.ranking ? 'fanfare' : 'answer';
     else if (cur.clue && cur.clue !== p.clue) name = 'discover';
     else if (cur.story !== p.story && SCENE_SFX[cur.scene]) name = SCENE_SFX[cur.scene];
-    else if (cur.q !== p.q && cur.q) name = 'chime';
+    else if (cur.q !== p.q && cur.q) name = cur.q.endsWith('|open') && cur.q.split('|')[0] === p.q.split('|')[0] ? 'bell' : 'chime';
     else if (cur.focus !== p.focus) name = cur.focus.startsWith('false|false||') && !P.prompt ? 'whoosh' : 'chime';
     else if (cur.story !== p.story) name = 'whoosh';
     else if (cur.feat > p.feat) name = 'pop';
@@ -143,6 +148,10 @@
   }
   document.addEventListener('gd-timer-end', () => GD.sfx.play('bell'));
   $('#ansBtn').addEventListener('click', () => toggle('#ansPop', '#ansBtn'));
+  $('#bookBtn').addEventListener('click', () => {
+    const open = !(T.bookCmd && T.bookCmd.open);
+    act('bookCmd', { open }).then(() => GD.toast(open ? '📒 已打開所有學生的特徵簿' : '📕 已收起所有學生的特徵簿'));
+  });
   document.querySelectorAll('.pop [data-close]').forEach(b => b.addEventListener('click', () => {
     const pop = b.closest('.pop'); pop.classList.add('hidden');
     $(pop.id === 'notesPop' ? '#notesBtn' : '#ansBtn').classList.remove('on');
@@ -214,6 +223,8 @@
     const stageLabel = id => (L.stages.find(s => s.id === id) || {}).label || '';
     const online = T.groups.filter(g => g.online).length;
     delete $('#next').dataset.goto;
+    delete $('#next').dataset.start;
+    $('#next').classList.remove('start');
 
     if (!st && lost != null) {
       $('#where').textContent = '⚠️ 伺服器剛重新啟動';
@@ -244,7 +255,21 @@
       $('#next').disabled = !nx;
       $('#nextLabel').textContent = nx ? '下一步 ➡' : '完結 🎉';
       $('#nextTitle').textContent = nx ? nx.title : '';
+      const aq = T.activeQ && T.questions[T.activeQ];
+      if (aq && aq.status === 'ready') {
+        $('#next').dataset.start = '1';
+        $('#next').classList.add('start');
+        $('#next').disabled = false;
+        $('#nextLabel').textContent = '▶ 開始作答';
+        $('#nextTitle').textContent = '學生按下後才可以揀選答案';
+      }
     }
+    // 控制學生的特徵簿
+    const bookShown = !!(T.bookCmd && T.bookCmd.open);
+    $('#bookBtn').disabled = !T.bookOpen;
+    $('#bookBtn').classList.toggle('on', bookShown);
+    $('#bookBtn').setAttribute('aria-pressed', String(bookShown));
+    $('#bookLabel').textContent = !T.bookOpen ? '特徵簿未開放' : bookShown ? '收起特徵簿' : '打開特徵簿';
     renderStudents(st);
   }
 

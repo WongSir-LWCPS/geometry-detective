@@ -74,6 +74,7 @@
       if (q) {
         const oral = q.type === 'oral';
         const tag = oral ? '<span class="tag oral">🗣️ 請口頭回答</span>'
+          : q.status === 'ready' ? '<span class="tag wait">⏳ 請先看題目，等老師說「開始」</span>'
           : q.status === 'open' ? '<span class="tag ipad">📱 請在 iPad 作答 · 已提交 <span class="prog"></span> 組</span>'
           : '<span class="tag done">作答已結束</span>';
         focus += `${tag}<div class="q-no">${esc(q.label)}</div><div class="q-big">${esc(q.prompt)}</div>`;

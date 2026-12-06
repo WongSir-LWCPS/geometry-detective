@@ -86,3 +86,4 @@
 .q-rank { margin-top: 1.4cqh; background: #fff6d6; border: 3px solid #f5c542; border-radius: 1.5cqh; padding: 1cqh 2cqw; font-size: clamp(16px, 3.6cqh, 40px); font-weight: 900; color: #6b4300; display: flex; justify-content: center; flex-wrap: wrap; gap: 2cqw; }
 .q-clues { display: flex; justify-content: center; flex-wrap: wrap; gap: 1.5cqw; margin-top: 1.6cqh; }
 .q-clues span { background: #fff6d6; border: 3px solid #f5c542; border-radius: 1.4cqh; padding: .6cqh 1.6cqw; font-size: clamp(16px, 3.6cqh, 40px); font-weight: 900; color: #6b4300; }
+.tag.wait { background: #f5c542; color: #4a2a00; }

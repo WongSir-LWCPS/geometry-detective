@@ -222,7 +222,7 @@
     const open = q.status === 'open';
     const imgOf = id => { const o = (q.options || []).find(x => x.id === id); return o && o.image ? `<img src="${o.image}" alt="">` : ''; };
     const ch = (attr, id, on, text, cls = '') => { const im = imgOf(id); return `<button type="button" class="choice ${cls}${im ? ' with-img' : ''}" ${attr}="${esc(id)}" aria-pressed="${on}">${im}<span>${esc(text)}</span></button>`; };
-    h += `<div class="q-status">${open ? '<span class="pill" style="background:#d8f5ef;color:#0f766e">● 正在作答</span>' : q.status === 'idle' ? '<span class="pill" style="background:#ece6f7;color:#5b4a7a">未開放作答</span>' : '<span class="pill" style="background:#fde2e7;color:#be123c">作答已結束</span>'}</div>`;
+    h += `<div class="q-status">${open ? '<span class="pill" style="background:#d8f5ef;color:#0f766e">● 正在作答</span>' : q.status === 'ready' ? '<span class="pill" style="background:#fff3c4;color:#8a5a00">⏳ 請先看題目，等老師說「開始」</span>' : q.status === 'idle' ? '<span class="pill" style="background:#ece6f7;color:#5b4a7a">未開放作答</span>' : '<span class="pill" style="background:#fde2e7;color:#be123c">作答已結束</span>'}</div>`;
     h += `<h2 class="q-title">${esc(q.prompt)}</h2>`;
     if (q.figure === 'mud') h += '<div class="q-figure"><div class="mud" role="img" aria-label="四邊形泥印"></div></div>';
     if (q.compare) h += `<div class="cmp-student">${GD.compareHTML(q.compare)}</div>`;
@@ -323,6 +323,7 @@
     }
   }
 
+  let bookCmdSeen = null;
   function onState(s) {
     const prevQ = state && state.question && state.question.id;
     // 追捕共犯：新案件，特徵簿重新開始
@@ -331,6 +332,13 @@
       if (s.case2) GD.toast('🚨 新案件！特徵簿已重新開始');
     }
     $('#case2Banner').classList.toggle('hidden', !s.case2);
+    // 老師控制打開／收起特徵簿（只理會新的指令）
+    const cmd = s.bookCmd;
+    if (cmd && (!state || !state.bookCmd || state.bookCmd.at !== cmd.at) && bookCmdSeen !== cmd.at) {
+      bookCmdSeen = cmd.at;
+      if (state && s.bookOpen) setTimeout(() => showBook(cmd.open), 0);
+    }
+    if (state && state.question && s.question && state.question.id === s.question.id && state.question.status === 'ready' && s.question.status === 'open') GD.toast('▶ 開始作答！');
     recoverAfterRestart(s);
     state = s;
     if (!s.question || s.question.id !== prevQ) flash = null;

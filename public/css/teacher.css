@@ -58,3 +58,7 @@ body.t-body { background: #12093a; color: #fff; display: flex; flex-direction: c
 }
 .ans-img { width: 34px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 2px; }
 .ans { grid-template-columns: 1fr; }
+/* 題目等待中：綠色按鈕變成「開始作答」 */
+.c-next.start { background: linear-gradient(180deg, #ffd54a, #f0a500); color: #3b1d00; box-shadow: 0 4px 0 #a86a00; animation: startPulse 1.4s ease-in-out infinite; }
+@keyframes startPulse { 50% { filter: brightness(1.12); } }
+.c-btn:disabled { opacity: .45; }

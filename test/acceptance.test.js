@@ -264,7 +264,17 @@ test('課堂流程：按步驟前進及後退，狀態一致', async () => {
   const i2 = lesson.steps.findIndex(x => x.q === 'q2' && x.qMode === 'open');
   await act('goStep', { step: i2 });
   let v = await st();
-  assert.equal(v.question.id, 'q2'); assert.equal(v.question.status, 'open');
+  // 題目先顯示，等老師按「開始作答」
+  assert.equal(v.question.id, 'q2'); assert.equal(v.question.status, 'ready');
+  const g0 = (await req('POST', '/api/student/answer', { headers: { 'X-Group-Token': tok1 }, body: { questionId: 'q2', answer: { choices: ['4'] } } })).status;
+  assert.equal(g0, 409, '未開始前不能提交');
+  assert.equal((await act('startAnswer')).status, 200);
+  v = await st();
+  assert.equal(v.question.status, 'open');
+  // 老師控制學生打開特徵簿
+  assert.equal((await act('bookCmd', { open: true })).status, 200);
+  v = await st();
+  assert.equal(v.bookCmd.open, true);
   assert.equal(v.stage.clue.text, '小偷沒有曲面。');
   assert.deepEqual(v.clues, ['沒有曲面']);
   // 下一步：作答關閉
@@ -320,6 +330,7 @@ test('課堂流程：按步驟前進及後退，狀態一致', async () => {
   // 公布掃描結果一步：自動顯示各組所選問題的結果
   const i6 = lesson.steps.findIndex(x => x.q === 'q6' && x.qMode === 'open');
   await act('goStep', { step: i6 });
+  await act('startAnswer');
   await req('POST', '/api/student/answer', { headers: { 'X-Group-Token': tok1 }, body: { questionId: 'q6', answer: { choice: 'A' } } });
   assert.deepEqual((await st()).scan, [], '未到公布一步前不顯示');
   await act('goStep', { step: i6 + 1 });
@@ -333,6 +344,9 @@ test('課堂流程：按步驟前進及後退，狀態一致', async () => {
   const pv = sse(`/api/project/${code}/stream`, cookie);
   assert.deepEqual((await pv.waitFor(() => true)).scan.map(x => x.id), ['A', 'E']);
   pv.close();
+  // 追捕共犯：掃描結果不再顯示
+  await act('goStep', { step: lesson.steps.findIndex(x => x.stage === 'acc1') });
+  assert.deepEqual((await st()).scan, [], '追捕共犯時不顯示掃描結果');
 });
 
 test('口頭題目（題目1、4、8）只在投影顯示，學生 iPad 不顯示亦不能作答；所有題目不需寫原因', async () => {

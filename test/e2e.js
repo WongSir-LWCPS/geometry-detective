@@ -69,7 +69,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // ===== 教師只按「下一步」 =====
   const at = () => T.textContent('#where');
-  const next = async () => { const c = await at(); await T.click('#next'); await T.waitForFunction(x => document.querySelector('#where').textContent !== x, c); await sleep(320); };
+  // 題目等待中時，按鈕變成「開始作答」：自動按一下（除非 manual）
+  const startIfReady = async () => {
+    if (await T.$('#next.start')) { await T.click('#next'); await T.waitForSelector('#next:not(.start)'); await sleep(320); }
+  };
+  const next = async (manual = false) => { const c = await at(); await T.click('#next'); await T.waitForFunction(x => document.querySelector('#where').textContent !== x, c); await sleep(320); if (!manual) await startIfReady(); };
   const stepIs = n => T.waitForFunction(k => document.querySelector('#where').textContent.includes(`第 ${k} /`), n);
   await T.screenshot({ path: `${OUT}/20-teacher-start.png` });
   await next(); await stepIs(1);
@@ -150,8 +154,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   await next(); await next(); await stepIs(14);
   await S1.waitForSelector('#main .evidence-card:has-text("小偷沒有曲面")');
-  await next(); await stepIs(15);
+  await next(true); await stepIs(15);
   await S1.waitForSelector('#main .q-title:has-text("應排除哪些嫌疑人")');
+  // 老師未按「開始作答」：學生不能揀選
+  await S1.waitForSelector('#main .q-status:has-text("等老師說「開始」")');
+  assert.ok(await S1.$eval('#main fieldset', f => f.disabled), '未開始時不能揀選');
+  assert.equal(await S1.$('#submitBtn'), null);
+  await T.waitForSelector('#stage .tag.wait');
+  await T.waitForSelector('#next.start #nextLabel:has-text("開始作答")');
+  await T.screenshot({ path: `${OUT}/15-teacher-ready.png` });
+  await S1.screenshot({ path: `${OUT}/15-student-ready.png` });
+  await T.click('#next');
+  await S1.waitForSelector('#main .q-status:has-text("正在作答")');
+  await T.waitForSelector('#stage .tag.ipad');
+  await T.waitForSelector('#next:not(.start) #nextLabel:has-text("下一步")');
+  assert.ok(await T.evaluate(() => window.__sfxLog.includes('bell')), '開始作答有鐘聲');
+  log('題目先顯示；老師按「開始作答」後學生才可以揀選');
+  await sleep(320);
   assert.equal(await S1.$('textarea'), null);
   assert.equal(await S1.$$eval('#main .choice img', i => i.length), 8, '答案旁顯示立體圖形');
   await T.evaluate(() => { window.__card = document.querySelector('#stage .focus-card'); });
@@ -167,9 +186,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await T.screenshot({ path: `${OUT}/22-teacher-answers.png` });
   await T.click('#ansBtn');
   log('題目2：學生選擇；教師即時看到答案；畫面不會閃動');
+  // 老師控制所有學生打開／收起特徵簿
+  await T.click('#bookBtn');
+  await S1.waitForSelector('#bookView:not(.hidden)'); await S2.waitForSelector('#bookView:not(.hidden)');
+  await T.waitForSelector('#bookLabel:has-text("收起特徵簿")');
+  await T.click('#bookBtn');
+  await S1.waitForSelector('#taskView:not(.hidden)'); await S2.waitForSelector('#taskView:not(.hidden)');
+  log('老師一按：所有學生 iPad 打開／收起特徵簿');
 
   await next(); await stepIs(16);
-  await S2.tap('#closeBook');
+  if (await S2.isVisible('#closeBook')) await S2.tap('#closeBook');
   await S2.waitForSelector('#main .pill:has-text("作答已結束")');
   await T.waitForSelector('#stage .q-answer:has-text("答案及解說")');
   await T.waitForSelector('#stage .ans-pics figure:nth-child(2)');
@@ -243,7 +269,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await T.click('#more');
   const i6 = await T.$$eval('#jump option', os => os.findIndex(o => o.textContent.includes('題目6')) - 1);
   await T.selectOption('#jump', String(i6));
-  await stepIs(i6 + 1); await sleep(320);
+  await stepIs(i6 + 1); await sleep(320); await startIfReady();
   await S1.waitForSelector('[data-single="A"]');
   await S1.waitForSelector('#main .compare th:has-text("三角柱") + th:has-text("四角錐")');
   await T.waitForSelector('#stage .compare th:has-text("四角錐")');
