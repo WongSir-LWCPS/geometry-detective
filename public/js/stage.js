@@ -80,7 +80,7 @@
         if (q.clue) focus += `<div class="q-clues">${q.clue.items.map(t => `<span>🔎 ${esc(t)}</span>`).join('')}</div>`;
         if (q.testimony) focus += `<div class="q-say">${q.options.map(o => `<figure><img src="${o.image}" alt=""><figcaption><b>${esc(o.text)}</b><q>${esc(o.say)}</q></figcaption></figure>`).join('')}</div>`;
         if (q.figure === 'mud') focus += '<div class="mud-rect" aria-label="長方形泥印"></div>';
-        if (q.compare) focus += `<div class="cmp-wrap">${GD.compareHTML(q.compare)}</div>`;
+        if (q.compare && !(q.revealed && q.ranking)) focus += `<div class="cmp-wrap">${GD.compareHTML(q.compare)}</div>`;
         if (!oral && q.options && (q.type === 'tf' || q.type === 'scan')) {
           focus += `<div class="q-opts">${q.options.map(o => `<span>${q.type === 'scan' ? esc(o.id) + '. ' : ''}${esc(o.text)}</span>`).join('')}</div>`;
         }
