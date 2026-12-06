@@ -76,7 +76,9 @@
         const tag = oral ? '<span class="tag oral">🗣️ 請口頭回答</span>'
           : q.status === 'open' ? '<span class="tag ipad">📱 請在 iPad 作答 · 已提交 <span class="prog"></span> 組</span>'
           : '<span class="tag done">作答已結束</span>';
-        focus += `${tag}<div class="q-no">題目${q.no}</div><div class="q-big">${esc(q.prompt)}</div>`;
+        focus += `${tag}<div class="q-no">${esc(q.label)}</div><div class="q-big">${esc(q.prompt)}</div>`;
+        if (q.clue) focus += `<div class="q-clues">${q.clue.items.map(t => `<span>🔎 ${esc(t)}</span>`).join('')}</div>`;
+        if (q.testimony) focus += `<div class="q-say">${q.options.map(o => `<figure><img src="${o.image}" alt=""><figcaption><b>${esc(o.text)}</b><q>${esc(o.say)}</q></figcaption></figure>`).join('')}</div>`;
         if (q.figure === 'mud') focus += '<div class="mud-rect" aria-label="長方形泥印"></div>';
         if (q.compare) focus += `<div class="cmp-wrap">${GD.compareHTML(q.compare)}</div>`;
         if (!oral && q.options && (q.type === 'tf' || q.type === 'scan')) {
@@ -86,6 +88,7 @@
           const pics = (q.correct.choices || [q.correct.choice]).map(id => (q.options || []).find(o => o.id === id)).filter(o => o && o.image)
             .map(o => `<figure><img src="${o.image}" alt=""><figcaption>${esc(o.text)}</figcaption></figure>`).join('');
           focus += `<div class="q-answer"><b>📢 答案及解說</b>${pics ? `<div class="ans-pics">${pics}</div>` : ''}<div>${esc(q.correct.text)}</div></div>`;
+          if (q.ranking) focus += `<div class="q-rank">🏆 最快破案：${q.ranking.length ? q.ranking.slice(0, 3).map((g, i) => `<span>${['🥇', '🥈', '🥉'][i]} ${esc(g)}</span>`).join('') : '沒有組別答對'}</div>`;
         }
         if (q.type === 'scan' && P.scan.length) focus += `<div class="q-scan">${P.scan.map(r => `<div>📡 ${esc(r.id)}. ${esc(r.text)} → <b>${esc(r.reply)}</b></div>`).join('')}</div>`;
       }

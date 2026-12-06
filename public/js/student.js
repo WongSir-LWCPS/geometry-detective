@@ -214,15 +214,22 @@
     h += `<h2 class="q-title">${esc(q.prompt)}</h2>`;
     if (q.figure === 'mud') h += '<div class="q-figure"><div class="mud" role="img" aria-label="四邊形泥印"></div></div>';
     if (q.compare) h += `<div class="cmp-student">${GD.compareHTML(q.compare)}</div>`;
+    if (q.clue) h += `<div class="evidence-card"><div class="lbl">🔎 ${esc(q.clue.title)}</div><ul>${q.clue.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`;
+    if (q.testimony) h += '<p class="pick-hint">用特徵簿核對證詞，可以選多於一個</p>';
     h += `<fieldset ${open ? '' : 'disabled'}>`;
     if (q.type === 'tf') h += `<div class="choices">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, o.text)).join('')}</div>`;
-    if (q.type === 'multi') h += `<p class="pick-hint">可以選多於一個</p><div class="choices img-grid">${q.options.map(o => ch('data-multi', o.id, d.choices.includes(o.id), o.text, 'multi')).join('')}</div>`;
+    if (q.testimony) h += `<div class="choices testimony">${q.options.map(o => `<button type="button" class="choice multi say-choice" data-multi="${esc(o.id)}" aria-pressed="${d.choices.includes(o.id)}"><img src="${o.image}" alt=""><span><b>${esc(o.text)}</b><q>${esc(o.say)}</q></span></button>`).join('')}</div>`;
+    else if (q.type === 'multi') h += `<p class="pick-hint">可以選多於一個</p><div class="choices img-grid">${q.options.map(o => ch('data-multi', o.id, d.choices.includes(o.id), o.text, 'multi')).join('')}</div>`;
     if (q.type === 'scan') h += `<div class="choices left">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, `${o.id}. ${o.text}`, 'small')).join('')}</div>`;
     if (q.type === 'report') h += `<div class="choices img-grid">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, o.text)).join('')}</div>`;
     h += '</fieldset>';
     if (open) h += '<div class="submit-wrap"><button type="button" class="btn-teal3d" id="submitBtn">➤ 提交答案</button></div>';
     h += '<div id="ansMsg"></div>';
     if (q.revealed && q.correct) h += `<div class="reveal"><b>📢 探長公布：</b><br>${esc(q.correct.text)}</div>`;
+    if (q.ranking) {
+      const mine = q.ranking.indexOf(state.groupLabel);
+      h += `<div class="rank-box">🏆 最快破案：${q.ranking.length ? q.ranking.slice(0, 3).map((g, i) => `${['🥇', '🥈', '🥉'][i]} ${esc(g)}`).join('　') : '沒有組別答對'}${mine >= 0 ? `<br><small>你們是第 ${mine + 1} 個答對的組別！</small>` : ''}</div>`;
+    }
     h += extras();
     box.innerHTML = h;
     updateMsg();
@@ -297,7 +304,7 @@
   const LKEY = 'gd_last_' + me.group;
   function recoverAfterRestart(s) {
     const saved = loadJSON(LKEY, null);
-    if (saved && saved.boot && saved.boot !== s.boot && s.elims.every(x => !x) && Array.isArray(saved.elims) && saved.elims.some(x => x)) {
+    if (saved && saved.boot && saved.boot !== s.boot && !!saved.case2 === !!s.case2 && s.elims.every(x => !x) && Array.isArray(saved.elims) && saved.elims.some(x => x)) {
       saved.elims.forEach((v, i) => { if (v && suspects[i]) pending[suspects[i].id] = true; });
       saveJSON(PKEY, pending);
       flushPending();
@@ -306,6 +313,12 @@
 
   function onState(s) {
     const prevQ = state && state.question && state.question.id;
+    // 追捕共犯：新案件，特徵簿重新開始
+    if (state && !!state.case2 !== !!s.case2) {
+      pending = {}; saveJSON(PKEY, pending);
+      if (s.case2) GD.toast('🚨 新案件！特徵簿已重新開始');
+    }
+    $('#case2Banner').classList.toggle('hidden', !s.case2);
     recoverAfterRestart(s);
     state = s;
     if (!s.question || s.question.id !== prevQ) flash = null;
@@ -319,7 +332,7 @@
     renderBook();
     renderMain(false);
     updateNewQ();
-    saveJSON(LKEY, { boot: s.boot, elims: elims() });
+    saveJSON(LKEY, { boot: s.boot, case2: !!s.case2, elims: elims() });
   }
 
   api('/api/suspects').then(r => {

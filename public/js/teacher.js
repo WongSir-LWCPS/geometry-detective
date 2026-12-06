@@ -78,8 +78,10 @@
       const lines = [];
       if (q && q.revealed && q.correct) {
         lines.push('答案及解說：' + q.correct.text);
+        if (q.ranking && q.ranking.length) lines.push('最快破案的是' + q.ranking.slice(0, 3).join('、') + '！');
       } else if (q) {
-        lines.push(`題目${q.no}：${q.prompt}`);
+        lines.push(`${q.label}：${q.prompt}`);
+        if (q.testimony) q.options.forEach(o => lines.push(`${o.text}說：${o.say}`));
       }
       if (P.prompt) lines.push(P.prompt);
       return { key: `q|${q ? q.id + q.status + q.revealed : ''}|${P.prompt || ''}`, lines };
@@ -109,7 +111,7 @@
   const SCENE_SFX = {
     planet: 'sparkle', museum: 'sparkle', blackout: 'powerDown', gemGone: 'alarm', suspects: 'suspense', detective: 'chime',
     meeting: 'chime', security: 'computer', record: 'computer', backdoor: 'footsteps', mudprint: 'discover', lab: 'computer',
-    scanner: 'scan', report: 'suspense', solved: 'fanfare', challenge: 'sparkle',
+    scanner: 'scan', report: 'suspense', solved: 'fanfare', challenge: 'sparkle', interrogate: 'suspense', accomplice: 'alarm',
   };
   // 比較前後狀態，決定播放甚麼音效；回傳延遲旁白的毫秒數
   function soundFor(P, T) {
@@ -124,7 +126,7 @@
     const p = prev; prev = cur;
     if (!p) return 0;
     let name = null;
-    if (cur.rev && !p.rev) name = 'answer';
+    if (cur.rev && !p.rev) name = P.question.ranking ? 'fanfare' : 'answer';
     else if (cur.clue && cur.clue !== p.clue) name = 'discover';
     else if (cur.story !== p.story && SCENE_SFX[cur.scene]) name = SCENE_SFX[cur.scene];
     else if (cur.q !== p.q && cur.q) name = 'chime';
@@ -258,7 +260,7 @@
       const done = T.groups.filter(g => g.answers[q.id]).length;
       // ans grid
       $('#ansBtnLabel').textContent = `已提交 ${done}/${T.groups.length}`;
-      h += `<div class="sub-h">題目${q.no}：${esc(q.prompt)}</div><div class="count"><b>${done}</b> / ${T.groups.length} 組已提交</div>
+      h += `<div class="sub-h">${esc(q.label)}：${esc(q.prompt)}</div><div class="count"><b>${done}</b> / ${T.groups.length} 組已提交</div>
         <div class="ans">${T.groups.map(g => { const a = g.answers[q.id]; return `<div><b>${esc(g.label)}</b> ${a ? answerHTML(q, a) : '<span class="none">未提交</span>'}</div>`; }).join('')}</div>`;
     } else {
       $('#ansBtnLabel').textContent = '學生情況';

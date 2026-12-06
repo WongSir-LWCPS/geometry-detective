@@ -58,6 +58,15 @@
       bg: BG.recovered, motion: 'm-zoomout',
       ov: `${ribbon('成功破案！', .2, 'green')}${ctx.culprit ? `<figure class="ov-culprit appear" style="animation-delay:.8s"><img src="${ctx.culprit.image}" alt=""><figcaption>小偷：${esc(ctx.culprit.name)}</figcaption></figure>` : ''}`,
     }),
+    interrogate: ctx => {
+      const sus = (ctx.suspects || []).filter(s => [1, 2, 3, 6].includes(s.id));
+      return {
+        bg: BG.security, motion: 'm-still', dim: true,
+        ov: `${ribbon('審問嫌疑人：誰在說謊？', .1)}<div class="ov-lineup four">${sus.map((s, i) => `<figure class="appear" style="animation-delay:${(.5 + i * .4).toFixed(1)}s"><img src="${s.image}" alt=""><figcaption>${esc(s.name)}</figcaption></figure>`).join('')}</div>
+          <div class="ov-badge appear" style="animation-delay:2.4s">🎙️ 有人說謊！</div>`,
+      };
+    },
+    accomplice: () => ({ bg: BG.museum, motion: 'm-zoomin', ov: `<div class="ov-alarm"></div>${ribbon('🚨 還有共犯！', 1, 'red')}<div class="ov-big q appear" style="animation-delay:2.2s">？</div>` }),
     challenge: () => ({ bg: BG.museum, motion: 'm-still', dim: true, ov: `<div class="ov-star float">⭐<span>離堂挑戰</span></div>` }),
   };
 

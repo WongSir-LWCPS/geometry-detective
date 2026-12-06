@@ -212,11 +212,11 @@ function exportCsv(s) {
     for (const q of L.QUESTIONS) {
       const a = (s.answers[g] || {})[q.id];
       if (!a) continue;
-      rows.push([s.className, S.groupLabel(g), `題目${q.no}`, q.prompt, S.formatAnswer(q, a), a.reason, fmtTime(a.firstAt), fmtTime(a.updatedAt)]);
+      rows.push([s.className, S.groupLabel(g), q.label, q.prompt, S.formatAnswer(q, a), a.reason, fmtTime(a.firstAt), fmtTime(a.updatedAt)]);
     }
   }
   rows.push([]);
-  rows.push(['嫌疑人特徵簿狀態', '小組', '仍有嫌疑', '保留', '已排除']);
+  rows.push(['嫌疑人特徵簿狀態（小偷案件）', '小組', '仍有嫌疑', '保留', '已排除']);
   for (const g of names) {
     const el = s.elims[g] || S.blankElims();
     const keep = L.SUSPECTS.filter((x, i) => !el[i]).map(x => x.name).join('、');
@@ -279,7 +279,8 @@ async function handle(req, res) {
       const b = await readBody(req);
       const idx = L.SUSPECTS.findIndex(x => x.id === Number(b.suspectId));
       if (idx < 0 || typeof b.eliminated !== 'boolean') return json(res, 400, { error: '資料不正確' });
-      const el = s.elims[group] || (s.elims[group] = S.blankElims());
+      const book = S.elimsFor(s);
+      const el = book[group] || (book[group] = S.blankElims());
       el[idx] = b.eliminated; // 直接設定狀態（重送也安全）
       s.rev++;
       store.save();

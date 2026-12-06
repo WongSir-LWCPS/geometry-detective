@@ -75,3 +75,14 @@
 .compare th span { font-weight: 900; color: #2a1272; }
 .compare td { padding: .35cqh 2cqw; border-top: 1px solid #eadfc4; font-weight: 800; text-align: center; }
 .compare td:first-child { text-align: left; color: #5b4a7a; font-weight: 700; }
+
+/* 審問：嫌疑人證詞 */
+.q-say { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4cqw; margin-top: 2cqh; }
+.q-say figure { margin: 0; background: #fff; border: 3px solid #d6c7f2; border-radius: 1.6cqh; padding: 1cqh .8cqw; text-align: center; }
+.q-say img { height: 12cqh; width: auto; display: block; margin: 0 auto; }
+.q-say figcaption b { display: block; font-size: clamp(14px, 2.8cqh, 30px); color: #3b1d94; }
+.q-say q { display: block; margin-top: .6cqh; background: #f3edff; border-radius: 1cqh; padding: .6cqh .6cqw; font-size: clamp(14px, 2.9cqh, 32px); font-weight: 800; color: #2a1a4a; }
+/* 追捕共犯：最快破案 */
+.q-rank { margin-top: 1.4cqh; background: #fff6d6; border: 3px solid #f5c542; border-radius: 1.5cqh; padding: 1cqh 2cqw; font-size: clamp(16px, 3.6cqh, 40px); font-weight: 900; color: #6b4300; display: flex; justify-content: center; flex-wrap: wrap; gap: 2cqw; }
+.q-clues { display: flex; justify-content: center; flex-wrap: wrap; gap: 1.5cqw; margin-top: 1.6cqh; }
+.q-clues span { background: #fff6d6; border: 3px solid #f5c542; border-radius: 1.4cqh; padding: .6cqh 1.6cqw; font-size: clamp(16px, 3.6cqh, 40px); font-weight: 900; color: #6b4300; }

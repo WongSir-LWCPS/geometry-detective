@@ -217,3 +217,14 @@ fieldset:disabled .choice, fieldset:disabled .helper { opacity: .6; }
 .cmp-student .compare th span { font-weight: 900; color: #2a1272; }
 .cmp-student .compare td { padding: 4px 22px; border-top: 1px solid #eadfc4; font-weight: 800; text-align: center; color: var(--ink-p); }
 .cmp-student .compare td:first-child { text-align: left; color: #5b4a7a; font-weight: 700; }
+
+/* 審問：嫌疑人證詞 */
+.choices.testimony { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 760px; margin-left: auto; margin-right: auto; }
+.choice.say-choice { justify-content: flex-start; text-align: left; gap: 10px; min-width: 0; padding: .5em .8em; }
+.choice.say-choice img { width: 70px; height: 60px; flex: none; }
+.choice.say-choice span { display: flex; flex-direction: column; gap: 2px; }
+.choice.say-choice q { font-size: .95em; font-weight: 700; color: #3b1d94; }
+@media (max-width: 600px) { .choices.testimony { grid-template-columns: 1fr; } }
+/* 追捕共犯 */
+.case2-banner { margin: 8px 16px 0; background: #fde2e7; color: #9f1239; border: 3px solid #fb7185; border-radius: 14px; padding: 8px 14px; font-weight: 900; text-align: center; }
+.rank-box { margin-top: 12px; background: #fff6d6; border: 3px solid #f5c542; border-radius: 14px; padding: 10px 14px; font-size: 1.2rem; font-weight: 900; color: #6b4300; text-align: center; }

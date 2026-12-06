@@ -212,16 +212,32 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await S2.waitForSelector('#offline.hidden', { state: 'attached', timeout: 15000 });
   log('網絡中斷時的操作在重新連線後自動同步');
 
+  // 加插：審問嫌疑人
+  await S2.tap('#closeBook');
+  await next(); await stepIs(21);
+  await P.waitForSelector('.scene[data-type="interrogate"]');
+  await next(); await stepIs(22);
+  await T.waitForSelector('#stage .q-say q:has-text("我有4個側面，都是三角形")');
+  await S1.waitForSelector('.say-choice:has-text("我有2個底")');
+  await S1.tap('[data-multi="2"]'); await S1.tap('[data-multi="6"]'); await S1.tap('#submitBtn'); await S1.waitForSelector('.msg-ok');
+  await S1.screenshot({ path: `${OUT}/25-testimony-student.png` });
+  await T.screenshot({ path: `${OUT}/25-testimony-teacher.png` });
+  await next(); await stepIs(23);
+  await T.waitForSelector('#stage .q-answer:has-text("四角柱和四角錐說謊")');
+  await T.waitForSelector('#stage .prompt-big:has-text("說謊的嫌疑人就一定是小偷嗎")');
+  await S1.waitForSelector('.reveal:has-text("不代表就是小偷")');
+  log('審問嫌疑人：大螢幕及 iPad 顯示證詞，學生揀選說謊者，之後公布答案');
+
   // 第23步：題目5 答案及解說
   await T.click('#more');
   const i5 = await T.$$eval('#jump option', os => os.findIndex(o => o.textContent.includes('公布答案及解說：題目5')) - 1);
   await T.selectOption('#jump', String(i5));
   await stepIs(i5 + 1); await sleep(320);
-  assert.equal(i5 + 1, 23);
+  assert.equal(i5 + 1, 26);
   await T.waitForSelector('#stage .q-answer:has-text("四角錐也有5個面")');
   await T.waitForFunction(() => window.__spoken.some(x => x.includes('答案及解說：不一定')));
   await T.screenshot({ path: `${OUT}/23-teacher-q5-answer.png` });
-  log('第23步：顯示題目5的答案及解說（不再只重複題目），並讀出解說');
+  log('第26步：顯示題目5的答案及解說（不再只重複題目），並讀出解說');
 
   // ⋯ 選單跳到題目6
   await T.click('#more');
@@ -248,6 +264,29 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await P.waitForSelector('.scene[data-type="solved"]');
   await sleep(2500); await P.screenshot({ path: `${OUT}/12-projector-solved.png` });
   log('結案報告及公布小偷');
+
+  // 加插：追捕共犯
+  await next();
+  await P.waitForSelector('.scene[data-type="accomplice"]');
+  await next();
+  await S1.waitForSelector('.q-title:has-text("共犯是誰")');
+  await T.waitForSelector('#stage .q-clues:has-text("共犯共有6個面")');
+  await S1.tap('#openBook');
+  await S1.waitForSelector('#case2Banner:not(.hidden)');
+  await S1.waitForSelector('#count:has-text("8 / 8")');
+  await S1.tap('.card[data-id="4"]'); await S1.waitForSelector('#count:has-text("7 / 8")');
+  await S1.screenshot({ path: `${OUT}/26-accomplice-book.png` });
+  await S1.tap('#closeBook');
+  await S2.waitForSelector('.q-title:has-text("共犯是誰")');
+  await S2.tap('.choices [data-single="7"]'); await S2.tap('#submitBtn'); await S2.waitForSelector('.msg-ok');
+  await sleep(200);
+  await S1.tap('.choices [data-single="7"]'); await S1.tap('#submitBtn'); await S1.waitForSelector('.msg-ok');
+  await next();
+  await T.waitForSelector('#stage .q-rank:has-text("🥇 第2組")');
+  await T.waitForSelector('#stage .q-rank:has-text("🥈 第1組")');
+  await S1.waitForSelector('.rank-box:has-text("你們是第 2 個答對的組別")');
+  await T.screenshot({ path: `${OUT}/27-accomplice-rank.png` });
+  log('追捕共犯：特徵簿重新開始；公布答案時顯示最快答對的組別');
 
   await next();
   await P.waitForSelector('#stage .focus-card:has-text("6個面")');
