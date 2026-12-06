@@ -78,6 +78,7 @@
           : '<span class="tag done">作答已結束</span>';
         focus += `${tag}<div class="q-no">題目${q.no}</div><div class="q-big">${esc(q.prompt)}</div>`;
         if (q.figure === 'mud') focus += '<div class="mud-rect" aria-label="長方形泥印"></div>';
+        if (q.compare) focus += `<div class="cmp-wrap">${GD.compareHTML(q.compare)}</div>`;
         if (!oral && q.options && (q.type === 'tf' || q.type === 'scan')) {
           focus += `<div class="q-opts">${q.options.map(o => `<span>${q.type === 'scan' ? esc(o.id) + '. ' : ''}${esc(o.text)}</span>`).join('')}</div>`;
         }

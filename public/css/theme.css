@@ -208,3 +208,12 @@ fieldset:disabled .choice, fieldset:disabled .helper { opacity: .6; }
 .tag-talk { display: inline-block; background: #5b2cc9; color: #fff; border-radius: 999px; padding: 6px 18px; font-weight: 900; font-size: 1.2rem; }
 .d-timer { font-size: 5rem; font-weight: 900; color: #0f8f86; font-variant-numeric: tabular-nums; margin: 10px 0; }
 .d-timer.up { color: #e11d48; }
+
+/* 題目6：比較表 */
+.cmp-student { display: flex; justify-content: center; margin: 0 0 14px; }
+.cmp-student .compare { border-collapse: collapse; background: #fff; border: 3px solid #e7cf8f; border-radius: 14px; overflow: hidden; font-size: 1.1rem; }
+.cmp-student .compare th { padding: 6px 22px; background: #f3ead2; }
+.cmp-student .compare th img { height: 64px; display: block; margin: 0 auto; }
+.cmp-student .compare th span { font-weight: 900; color: #2a1272; }
+.cmp-student .compare td { padding: 4px 22px; border-top: 1px solid #eadfc4; font-weight: 800; text-align: center; color: var(--ink-p); }
+.cmp-student .compare td:first-child { text-align: left; color: #5b4a7a; font-weight: 700; }

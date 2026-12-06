@@ -106,5 +106,13 @@
     </${tag}>`;
   };
 
+  // 題目6：比較兩位嫌疑人的資料
+  GD.compareHTML = function (list) {
+    const rows = [['底的數量', s => s.baseCount + '個'], ['底的形狀', s => s.baseShape], ['側面的數量', s => s.sideCount + '個'],
+      ['側面的形狀', s => s.sideShape], ['面的總數', s => s.totalFaces + '個'], ['曲面', s => (s.hasCurvedSurface ? '有' : '沒有')]];
+    return `<table class="compare"><thead><tr><th></th>${list.map(s => `<th><img src="${s.image}" alt=""><span>${GD.esc(s.name)}</span></th>`).join('')}</tr></thead>
+      <tbody>${rows.map(([label, f]) => `<tr><td>${label}</td>${list.map(s => `<td>${GD.esc(f(s))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  };
+
   GD.logoSVG = '<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="17" cy="17" r="11" fill="none" stroke="#fbbf24" stroke-width="4"/><path d="M25 25l10 10" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/><path d="M12 21l5-9 5 9z" fill="#2dd4bf"/></svg>';
 })();

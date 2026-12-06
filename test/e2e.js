@@ -229,12 +229,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await T.selectOption('#jump', String(i6));
   await stepIs(i6 + 1); await sleep(320);
   await S1.waitForSelector('[data-single="A"]');
+  await S1.waitForSelector('#main .compare th:has-text("三角柱") + th:has-text("四角錐")');
+  await T.waitForSelector('#stage .compare th:has-text("四角錐")');
+  await S1.screenshot({ path: `${OUT}/24-q6-student.png` });
+  await T.screenshot({ path: `${OUT}/24-q6-teacher.png` });
   await S1.tap('[data-single="E"]'); await S1.tap('#submitBtn'); await S1.waitForSelector('.msg-ok');
   await next();
   await S1.waitForSelector('.scan-list:has-text("5個")');
   await sleep(1200);
   await P.screenshot({ path: `${OUT}/11-projector-scanner.png` });
-  log('「⋯」可跳到任何一步；掃描結果自動顯示各組所選問題');
+  log('題目6：學生及老師畫面顯示三角柱與四角錐的比較資料；掃描結果自動顯示');
 
   await next();
   await S1.waitForSelector('.q-title:has-text("小偷是誰")');

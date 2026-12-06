@@ -213,6 +213,7 @@
     h += `<div class="q-status">${open ? '<span class="pill" style="background:#d8f5ef;color:#0f766e">● 正在作答</span>' : q.status === 'idle' ? '<span class="pill" style="background:#ece6f7;color:#5b4a7a">未開放作答</span>' : '<span class="pill" style="background:#fde2e7;color:#be123c">作答已結束</span>'}</div>`;
     h += `<h2 class="q-title">${esc(q.prompt)}</h2>`;
     if (q.figure === 'mud') h += '<div class="q-figure"><div class="mud" role="img" aria-label="四邊形泥印"></div></div>';
+    if (q.compare) h += `<div class="cmp-student">${GD.compareHTML(q.compare)}</div>`;
     h += `<fieldset ${open ? '' : 'disabled'}>`;
     if (q.type === 'tf') h += `<div class="choices">${q.options.map(o => ch('data-single', o.id, d.choice === o.id, o.text)).join('')}</div>`;
     if (q.type === 'multi') h += `<p class="pick-hint">可以選多於一個</p><div class="choices img-grid">${q.options.map(o => ch('data-multi', o.id, d.choices.includes(o.id), o.text, 'multi')).join('')}</div>`;
