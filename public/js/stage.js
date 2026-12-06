@@ -34,13 +34,16 @@
     const shown = new Set(P.featureRevealed || []);
     const before = prevShown || shown;
     prevShown = shown;
-    return `<div class="fbook">${(suspects || []).map(s => `<div class="fcard">
-        <button type="button" class="fname" data-feat="${s.id}:*"><img src="${s.image}" alt=""><span>${esc(s.name)}</span></button>
+    return `<div class="fbook">${(suspects || []).map(s => {
+      const all = FIELDS.every(([k]) => shown.has(`${s.id}:${k}`));
+      return `<div class="fcard">
+        <button type="button" class="fname" data-feat="${s.id}:*"><img src="${s.image}" alt=""><span class="fn"><span>${esc(s.name)}</span>${all ? '' : '<em class="fall">👁 顯示全部特徵</em>'}</span></button>
         <table>${FIELDS.map(([k, label, val]) => {
           const on = shown.has(`${s.id}:${k}`);
           const isNew = on && !before.has(`${s.id}:${k}`);
           return `<tr><td>${label}</td><td><button type="button" class="fval ${on ? 'on' : ''}${isNew ? ' new' : ''}" data-feat="${s.id}:${k}">${on ? esc(val(s)) : '？'}</button></td></tr>`;
-        }).join('')}</table></div>`).join('')}</div>`;
+        }).join('')}</table></div>`;
+    }).join('')}</div>`;
   }
 
   GD.renderStage = function (root, P, suspects) {

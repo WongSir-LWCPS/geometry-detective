@@ -164,14 +164,28 @@
   // 教師頁面開啟期間，每4分鐘通知伺服器一次，避免免費雲端服務在課堂中休眠
   setInterval(() => fetch('/api/health', { cache: 'no-store' }).catch(() => {}), 4 * 60 * 1000);
 
+  // ---------- 章節（跳到某一步用） ----------
+  function chapters() {
+    const list = [];
+    L.steps.forEach((s, i) => {
+      const name = s.shapes || s.book ? '重温特徵簿' : (L.stages.find(x => x.id === s.stage) || {}).label || s.stage;
+      const last = list[list.length - 1];
+      if (last && last.name === name) last.steps.push(i);
+      else list.push({ name, steps: [i] });
+    });
+    return list;
+  }
+
   // ---------- ⋯ 選單 ----------
   $('#more').addEventListener('click', () => {
     const back = document.createElement('div');
     back.className = 'modal-back';
     const fs = !!document.fullscreenElement;
-    back.innerHTML = `<div class="modal" style="max-width:520px"><h3>⋯ 其他</h3><div class="menu">
+    back.innerHTML = `<div class="modal" style="max-width:760px"><h3>⋯ 其他</h3><div class="menu">
         <button data-m="fullscreen" type="button">${fs ? '🗗 離開全螢幕' : '⛶ 全螢幕'}</button>
-        <select id="jump" aria-label="跳到某一步"><option value="">跳到某一步…</option>${L.steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(s.title)}</option>`).join('')}</select>
+        <div class="jump"><div class="jump-h">📑 跳到某一步：先選章節</div>
+          <div class="chapters">${chapters().map((c, k) => `<button type="button" class="ch${c.steps.includes(T.step) ? ' cur' : ''}" data-ch="${k}">${esc(c.name)}<small>第 ${c.steps[0] + 1}–${c.steps[c.steps.length - 1] + 1} 步</small></button>`).join('')}</div>
+          <div class="jump-steps" id="jumpSteps"></div></div>
         <button data-m="story" type="button">🔁 重播這一幕故事</button>
         <button data-m="sayAgain" type="button">🔊 再讀一次旁白／題目</button>
         <button data-m="projector" type="button">📽 另開投影視窗（有兩個螢幕時才需要）</button>
@@ -179,7 +193,19 @@
         <button class="danger" data-m="delete" type="button">🗑 清除所有學生資料（試行後／下課後）</button>
       </div><div class="actions"><button class="btn btn-ghost" data-m="close" type="button">關閉</button></div></div>`;
     document.body.appendChild(back);
-    back.querySelector('#jump').addEventListener('change', e => { if (e.target.value !== '') { back.remove(); go(Number(e.target.value)); } });
+    const showCh = k => {
+      const c = chapters()[k];
+      back.querySelectorAll('.ch').forEach(b => b.classList.toggle('on', Number(b.dataset.ch) === k));
+      back.querySelector('#jumpSteps').innerHTML = `<div class="jump-h">${esc(c.name)}</div>` + c.steps.map(i => `<button type="button" class="st${i === T.step ? ' cur' : ''}" data-step="${i}"><b>${i + 1}</b>${esc(L.steps[i].title)}</button>`).join('');
+    };
+    const curCh = chapters().findIndex(c => c.steps.includes(T.step));
+    showCh(curCh < 0 ? 0 : curCh);
+    back.querySelector('.jump').addEventListener('click', e => {
+      const ch = e.target.closest('[data-ch]');
+      if (ch) return showCh(Number(ch.dataset.ch));
+      const st = e.target.closest('[data-step]');
+      if (st) { back.remove(); go(Number(st.dataset.step)); }
+    });
     back.addEventListener('click', async e => {
       if (e.target === back) return back.remove();
       const m = e.target.getAttribute('data-m');

@@ -74,6 +74,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     if (await T.$('#next.start')) { await T.click('#next'); await T.waitForSelector('#next:not(.start)'); await sleep(320); }
   };
   const next = async (manual = false) => { const c = await at(); await T.click('#next'); await T.waitForFunction(x => document.querySelector('#where').textContent !== x, c); await sleep(320); if (!manual) await startIfReady(); };
+  // ⋯ 選單 → 章節 → 步驟
+  const jumpTo = async (chapter, text) => {
+    await T.click('#more');
+    await T.click(`.chapters .ch:has-text("${chapter}")`);
+    const btn = T.locator('.jump-steps .st', { hasText: text }).first();
+    const n = Number(await btn.locator('b').textContent());
+    await btn.click();
+    return n - 1;
+  };
   const stepIs = n => T.waitForFunction(k => document.querySelector('#where').textContent.includes(`第 ${k} /`), n);
   await T.screenshot({ path: `${OUT}/20-teacher-start.png` });
   await next(); await stepIs(1);
@@ -99,8 +108,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await T.click('#stage .fval[data-feat="1:baseCount"]');
   await T.waitForSelector('#stage .fval.on[data-feat="1:baseCount"]:has-text("2")');
   await P.waitForSelector('#stage .fval.on[data-feat="1:baseCount"]');
-  await T.click('#stage .fname[data-feat="4:*"]');
+  assert.equal(await T.$$eval('#stage .fall', b => b.length), 8, '每張卡都有「顯示全部特徵」按鈕');
+  assert.equal(await P.$$eval('#stage .fall', b => b.filter(x => x.offsetParent).length), 0, '投影畫面不顯示按鈕');
+  await T.click('#stage .fname[data-feat="4:*"] .fall');
   await T.waitForFunction(() => document.querySelectorAll('#stage .fval.on[data-feat^="4:"]').length === 6);
+  await T.waitForFunction(() => !document.querySelector('#stage .fname[data-feat="4:*"] .fall'));
   assert.ok(await S1.isDisabled('#openBook'));
   await S1.waitForSelector('#main .shapes-title:has-text("一起完成嫌疑人特徵簿")');
   await T.screenshot({ path: `${OUT}/08-teacher-featurebook.png` });
@@ -262,8 +274,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // 第23步：題目5 答案及解說
   await T.click('#more');
-  const i5 = await T.$$eval('#jump option', os => os.findIndex(o => o.textContent.includes('公布答案及解說：題目5')) - 1);
-  await T.selectOption('#jump', String(i5));
+  assert.equal(await T.$$eval('.chapters .ch', b => b.length), 11, '分成11個章節');
+  await T.waitForSelector('.chapters .ch.on:has-text("審問")'); // 打開時顯示目前章節
+  await T.screenshot({ path: `${OUT}/29-teacher-jump.png` });
+  await T.click('.modal [data-m="close"]');
+  const i5 = await jumpTo('調查三', '公布答案及解說：題目5');
   await stepIs(i5 + 1); await sleep(320);
   assert.equal(i5 + 1, 26);
   await T.waitForSelector('#stage .q-answer:has-text("四角錐也有5個面")');
@@ -272,9 +287,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   log('第26步：顯示題目5的答案及解說（不再只重複題目），並讀出解說');
 
   // ⋯ 選單跳到題目6
-  await T.click('#more');
-  const i6 = await T.$$eval('#jump option', os => os.findIndex(o => o.textContent.includes('題目6')) - 1);
-  await T.selectOption('#jump', String(i6));
+  const i6 = await jumpTo('最後調查', '題目6');
   await stepIs(i6 + 1); await sleep(320); await startIfReady();
   await S1.waitForSelector('[data-single="A"]');
   await S1.waitForSelector('#main .compare th:has-text("三角柱") + th:has-text("四角錐")');
