@@ -196,6 +196,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   await next(); await stepIs(16);
   if (await S2.isVisible('#closeBook')) await S2.tap('#closeBook');
+  // 公布題目2答案後，特徵簿自動標示圓柱、圓錐沒有嫌疑
+  await S2.waitForFunction(() => document.querySelector('#bookCount').textContent === '仍有嫌疑：6 / 8');
   await S2.waitForSelector('#main .pill:has-text("作答已結束")');
   await T.waitForSelector('#stage .q-answer:has-text("答案及解說")');
   await T.waitForSelector('#stage .ans-pics figure:nth-child(2)');
@@ -232,14 +234,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   await S2.tap('#openBook');
   await s2ctx.setOffline(true);
-  await S2.tap('.card[data-id="5"]');
+  await S2.tap('.card[data-id="2"]');
   await S2.waitForSelector('#offline:not(.hidden)');
   await s2ctx.setOffline(false);
   await S2.waitForSelector('#offline.hidden', { state: 'attached', timeout: 15000 });
+  await S2.waitForSelector('.card.out[data-id="2"]');
+  await sleep(1500);
+  await S2.reload(); await S2.waitForSelector('#conn.online');
+  await S2.waitForFunction(() => document.querySelector('#bookCount').textContent === '仍有嫌疑：3 / 8');
   log('網絡中斷時的操作在重新連線後自動同步');
 
   // 加插：審問嫌疑人
-  await S2.tap('#closeBook');
+  if (await S2.isVisible('#closeBook')) await S2.tap('#closeBook');
   await next(); await stepIs(21);
   await P.waitForSelector('.scene[data-type="interrogate"]');
   await next(); await stepIs(22);
