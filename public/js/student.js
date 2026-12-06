@@ -88,6 +88,7 @@
     const c = e.target.closest('.card');
     if (!c || c.classList.contains('caught')) return;
     const id = Number(c.dataset.id);
+    if (state && (state.autoOut || []).includes(id)) return GD.toast('探長已公布：這位沒有嫌疑');
     const idx = suspects.findIndex(s => s.id === id);
     pending[id] = !elims()[idx];
     saveJSON(PKEY, pending);
