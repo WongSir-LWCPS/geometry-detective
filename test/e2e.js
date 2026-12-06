@@ -380,6 +380,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await P.waitForSelector('.scene[data-type="caught"]');
   await sleep(1500); await P.screenshot({ path: `${OUT}/28-caught.png` });
   log('追捕共犯：三條線索（含一條沒有用的線索）、特徵簿重新開始、最快破案組別、捉拿共犯');
+  // 小總結：排除法
+  await next();
+  await T.waitForSelector('#stage .summary-card .sum-title:has-text("排除法")');
+  assert.equal(await T.$$eval('#stage .summary-card .sum-steps li', l => l.length), 4);
+  await S1.waitForSelector('#main .summary-s:has-text("排除法")');
+  await T.waitForFunction(() => window.__spoken.some(x => x.includes('小總結：我們用了排除法')));
+  await T.screenshot({ path: `${OUT}/28-mini-summary.png` });
+  log('找出共犯後：小總結（排除法）');
 
   await next();
   await P.waitForSelector('#stage .focus-card:has-text("6個面")');
@@ -397,6 +405,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await P.waitForSelector('#stage .compare th:has-text("五角錐")');
   await T.screenshot({ path: `${OUT}/30-teacher-followup.png` });
   log('總結前追問：如何分辨四角柱和五角錐（顯示兩者資料）');
+  await sleep(400); await next();
+  await T.waitForSelector('#stage .summary-card .sum-title:has-text("排除法")');
+  await T.waitForSelector('#stage .summary-card .sum-text:has-text("根據特性逐一把不可能的選項排除，直至找出答案")');
+  await S1.waitForSelector('#main .summary-s:has-text("直至找出答案")');
+  await T.screenshot({ path: `${OUT}/31-final-summary.png` });
+  log('最後總結：排除法');
+  await T.click('#prev'); await sleep(400);
   // 音效與旁白分開：關閉旁白後音效仍然播放；關閉音效後不再播放
   await T.click('#ttsBtn'); await T.waitForSelector('#ttsLabel:has-text("旁白已關")');
   const n0 = await T.evaluate(() => window.__sfxLog.length);

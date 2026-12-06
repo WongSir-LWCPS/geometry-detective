@@ -92,3 +92,12 @@
 .fname .fn { display: flex; flex-direction: column; align-items: flex-start; gap: .4cqh; }
 .fall { font-style: normal; font-size: clamp(12px, 2cqh, 22px); font-weight: 900; color: #fff; background: #5b2cc9; border-radius: 999px; padding: .3cqh 1cqw; box-shadow: 0 .4cqh 0 #3b1d94; white-space: nowrap; }
 .fname:hover .fall { background: #7a4ae0; }
+
+/* 總結卡 */
+.summary-card { max-width: 80cqw; }
+.summary-card .sum-title { margin-top: 1.5cqh; font-size: clamp(26px, 7cqh, 80px); font-weight: 900; color: #3b1d94; }
+.summary-card .sum-text { margin-top: 1.2cqh; font-size: clamp(18px, 4.4cqh, 50px); font-weight: 800; color: #2a1a4a; line-height: 1.35; }
+.sum-steps { margin: 2cqh auto 0; padding: 0; list-style: none; counter-reset: s; text-align: left; display: inline-flex; flex-direction: column; gap: .8cqh; }
+.sum-steps li { counter-increment: s; font-size: clamp(14px, 3.2cqh, 36px); font-weight: 800; color: #2a1a4a; background: #f3edff; border-radius: 1.2cqh; padding: .6cqh 1.6cqw .6cqh 1cqw; }
+.sum-steps li::before { content: counter(s); display: inline-block; min-width: 1.6em; margin-right: .6em; text-align: center; color: #fff; background: #5b2cc9; border-radius: 999px; }
+.sum-steps li:last-child { background: #d8f5ef; color: #0f5f58; }

@@ -61,6 +61,9 @@
     let focus = '';
     if (P.featureBook) {
       focus += featureBookHTML(P, suspects);
+    } else if (P.summary) {
+      const m = P.summary;
+      focus += `<div class="focus-card summary-card"><span class="tag oral">💡 總結</span><div class="sum-title">${esc(m.title)}</div><div class="sum-text">${esc(m.text)}</div>${m.steps ? `<ol class="sum-steps">${m.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}</div>`;
     } else if (P.discuss) {
       // 小組討論：倒數計時
       if (endCache.k !== P.discuss.startedAt) endCache = { k: P.discuss.startedAt, end: P.discuss.startedAt + P.discuss.seconds * 1000 + (Date.now() - P.serverNow) };
@@ -106,7 +109,7 @@
     if (fEl.dataset.html !== focus) { fEl.innerHTML = focus; fEl.dataset.html = focus; }
     const prog = fEl.querySelector('.prog');
     if (prog) prog.textContent = `${P.progress.submitted} / ${P.progress.joined}`;
-    root.classList.toggle('focused', !!(q || P.prompt || P.showShapes || P.featureBook || P.discuss));
+    root.classList.toggle('focused', !!(q || P.prompt || P.showShapes || P.featureBook || P.discuss || P.summary));
     root.classList.toggle('book-mode', !!P.featureBook);
     tickTimers();
 

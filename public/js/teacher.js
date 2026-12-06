@@ -77,6 +77,7 @@
   function narration(P) {
     const q = P.question;
     if (P.showShapes) return { key: 'shapes', lines: [P.prompt || '各個立體圖形有甚麼特徵？'] };
+    if (P.summary) return { key: 'sum|' + P.summary.title, lines: [P.summary.title.replace(/「|」/g, ''), P.summary.text, ...(P.summary.steps || [])] };
     if (P.featureBook) return { key: 'book', lines: ['我們一起完成嫌疑人特徵簿。'] };
     if (P.discuss) return { key: 'discuss|' + P.discuss.startedAt, lines: ['小組討論：' + P.discuss.text] };
     if (q || P.prompt) {
@@ -127,7 +128,7 @@
     const cur = {
       story: `${P.story.token}|${P.story.scene}`, scene: sc.type, clue: P.stage.clue ? P.stage.clue.title : '',
       q: P.question ? `${P.question.id}|${P.question.status}` : '', rev: !!(P.question && P.question.revealed),
-      focus: `${!!P.showShapes}|${!!P.featureBook}|${P.discuss ? P.discuss.startedAt : ''}|${P.prompt || ''}`,
+      focus: `${!!P.showShapes}|${!!P.featureBook}|${P.discuss ? P.discuss.startedAt : ''}|${P.prompt || ''}|${P.summary ? P.summary.title : ''}`,
       feat: (P.featureRevealed || []).length,
       subs: T.groups.reduce((n, g) => n + Object.keys(g.answers).length, 0),
     };

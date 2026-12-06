@@ -143,7 +143,7 @@
   function renderMain(force) {
     const q = state.question;
     const key = q ? ['q', q.id, q.status, q.revealed, state.myAnswer ? state.myAnswer.updatedAt : 0, state.scan.length, !!state.culprit, !!state.case2].join('|')
-      : ['s', state.stage.id, JSON.stringify(state.stage.clue), state.stage.task, state.scan.length, !!state.culprit, !!state.case2, state.showShapes, state.featureBook, state.discuss && state.discuss.startedAt].join('|');
+      : ['s', state.stage.id, JSON.stringify(state.stage.clue), state.stage.task, state.scan.length, !!state.culprit, !!state.case2, state.showShapes, state.featureBook, state.discuss && state.discuss.startedAt, state.summary && state.summary.title].join('|');
     if (!force && key === mainKey) return;
     mainKey = key;
     const box = $('#main');
@@ -152,6 +152,11 @@
     if (state.showShapes) return renderShapes(box);
     if (state.featureBook) return renderShapes(box, '一起完成嫌疑人特徵簿', '👀 請看大螢幕，回答探長的提問。完成後，探長會開放你們的「嫌疑人特徵簿」。');
     if (state.discuss) return renderDiscuss(box);
+    if (state.summary) {
+      const m = state.summary;
+      box.innerHTML = `<div class="summary-s"><span class="tag-talk">💡 總結</span><h2 class="q-title">${esc(m.title)}</h2><p class="sum-text">${esc(m.text)}</p>${m.steps ? `<ol class="sum-steps">${m.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}</div>`;
+      return;
+    }
     renderStage(box);
   }
 

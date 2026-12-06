@@ -228,3 +228,11 @@ fieldset:disabled .choice, fieldset:disabled .helper { opacity: .6; }
 /* 追捕共犯 */
 .case2-banner { margin: 8px 16px 0; background: #fde2e7; color: #9f1239; border: 3px solid #fb7185; border-radius: 14px; padding: 8px 14px; font-weight: 900; text-align: center; }
 .rank-box { margin-top: 12px; background: #fff6d6; border: 3px solid #f5c542; border-radius: 14px; padding: 10px 14px; font-size: 1.2rem; font-weight: 900; color: #6b4300; text-align: center; }
+
+/* 總結卡（學生） */
+.summary-s { text-align: center; }
+.summary-s .sum-text { font-size: 1.5rem; font-weight: 800; color: #2a1a4a; margin: 10px 0 16px; }
+.summary-s .sum-steps { list-style: none; padding: 0; margin: 0 auto; display: inline-flex; flex-direction: column; gap: 8px; text-align: left; counter-reset: s; }
+.summary-s .sum-steps li { counter-increment: s; font-size: 1.1rem; font-weight: 800; background: #f3edff; border-radius: 12px; padding: 8px 14px; }
+.summary-s .sum-steps li::before { content: counter(s); display: inline-block; min-width: 1.6em; margin-right: .6em; text-align: center; color: #fff; background: #5b2cc9; border-radius: 999px; }
+.summary-s .sum-steps li:last-child { background: #d8f5ef; color: #0f5f58; }
