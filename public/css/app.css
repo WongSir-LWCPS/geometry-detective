@@ -223,3 +223,9 @@ button.card:active { transform: scale(.98); }
 .legend-bar .sw.curve { background: linear-gradient(#d6a0ff, #8038d6); }
 .legend-bar .sw.dash { border: 0; height: 0; width: 26px; border-top: 3px dashed #2b3350; border-radius: 0; }
 .ov-lineup.four { grid-template-columns: repeat(4, 1fr); width: 60%; }
+/* 追捕共犯：小偷已落網 */
+.card.caught { background: #fde2e7; border-color: #fb7185; box-shadow: 0 4px 0 #e11d48; cursor: default; }
+.card.caught > :not(.stamp) { opacity: .5; }
+.card.caught .badge { background: #e11d48; }
+.card.caught .stamp { display: block; font-size: 0; border-color: #e11d48; }
+.card.caught .stamp::after { content: '小偷'; font-size: 1.7rem; color: #e11d48; }

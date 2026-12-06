@@ -51,8 +51,11 @@
     const base = (state && state.elims) || suspects.map(() => false);
     return suspects.map((s, i) => (s.id in pending ? pending[s.id] : base[i]));
   }
+  // 追捕共犯：小偷（三角柱）已落網，不再是嫌疑人
+  const caughtId = () => (state && state.case2 && state.culprit ? state.culprit.id : null);
   function renderBook() {
     const el = elims();
+    const caught = caughtId();
     const grid = $('#grid');
     if (!grid.children.length) {
       grid.innerHTML = suspects.map((s, i) => GD.cardHTML(s, el[i])).join('');
@@ -60,6 +63,14 @@
       suspects.forEach((s, i) => {
         const c = grid.querySelector(`.card[data-id="${s.id}"]`);
         const out = el[i];
+        const isCaught = s.id === caught;
+        if (c.classList.contains('caught') !== isCaught) {
+          c.classList.toggle('caught', isCaught);
+          c.disabled = isCaught;
+          c.querySelector('.badge').textContent = isCaught ? '已落網' : (out ? '沒有嫌疑' : '仍有嫌疑');
+          if (isCaught) c.setAttribute('aria-label', `${s.name}：小偷，已落網`);
+        }
+        if (isCaught) return;
         if (c.classList.contains('out') !== out) {
           c.classList.toggle('out', out);
           c.setAttribute('aria-pressed', String(out));
@@ -68,13 +79,14 @@
         }
       });
     }
-    const txt = `仍有嫌疑：${el.filter(x => !x).length} / ${suspects.length}`;
+    const pool = suspects.filter(s => s.id !== caught);
+    const txt = `仍有嫌疑：${pool.filter(s => !el[suspects.indexOf(s)]).length} / ${pool.length}`;
     $('#count').textContent = txt;
     $('#bookCount').textContent = state && !state.bookOpen ? '完成重温後開放' : txt;
   }
   $('#grid').addEventListener('click', e => {
     const c = e.target.closest('.card');
-    if (!c) return;
+    if (!c || c.classList.contains('caught')) return;
     const id = Number(c.dataset.id);
     const idx = suspects.findIndex(s => s.id === id);
     pending[id] = !elims()[idx];
@@ -129,8 +141,8 @@
 
   function renderMain(force) {
     const q = state.question;
-    const key = q ? ['q', q.id, q.status, q.revealed, state.myAnswer ? state.myAnswer.updatedAt : 0, state.scan.length, !!state.culprit].join('|')
-      : ['s', state.stage.id, JSON.stringify(state.stage.clue), state.stage.task, state.scan.length, !!state.culprit, state.showShapes, state.featureBook, state.discuss && state.discuss.startedAt].join('|');
+    const key = q ? ['q', q.id, q.status, q.revealed, state.myAnswer ? state.myAnswer.updatedAt : 0, state.scan.length, !!state.culprit, !!state.case2].join('|')
+      : ['s', state.stage.id, JSON.stringify(state.stage.clue), state.stage.task, state.scan.length, !!state.culprit, !!state.case2, state.showShapes, state.featureBook, state.discuss && state.discuss.startedAt].join('|');
     if (!force && key === mainKey) return;
     mainKey = key;
     const box = $('#main');
@@ -145,7 +157,7 @@
   function extras() {
     let h = '';
     if (state.scan.length) h += `<div class="scan-list"><div>📡 掃描結果</div>${state.scan.map(r => `<div>${esc(r.id)}. ${esc(r.text)} → <b>${esc(r.reply)}</b></div>`).join('')}</div>`;
-    if (state.culprit) h += `<div class="culprit-banner">🎉 真相大白！小偷就是 ${esc(state.culprit.name)}！</div>`;
+    if (state.culprit && !state.case2) h += `<div class="culprit-banner">🎉 真相大白！小偷就是 ${esc(state.culprit.name)}！</div>`;
     return h;
   }
 
