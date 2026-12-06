@@ -310,6 +310,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await P.waitForSelector('.scene[data-type="solved"]');
   await sleep(2500); await P.screenshot({ path: `${OUT}/12-projector-solved.png` });
   log('結案報告及公布小偷');
+  // 小總結：排除法（追捕共犯前）
+  await next();
+  await T.waitForSelector('#stage .summary-card .sum-title:has-text("排除法")');
+  await T.waitForSelector('#stage .summary-card .sum-text:has-text("直至找出小偷")');
+  assert.equal(await T.$$eval('#stage .summary-card .sum-steps li', l => l.length), 5);
+  await S1.waitForSelector('#main .summary-s:has-text("排除法")');
+  await T.waitForFunction(() => window.__spoken.some(x => x.includes('小總結：我們用了排除法')));
+  await T.screenshot({ path: `${OUT}/28-mini-summary.png` });
+  log('找出小偷後、追捕共犯前：小總結（排除法）');
 
   // 加插：追捕共犯（三條線索）
   await next();
@@ -380,14 +389,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await P.waitForSelector('.scene[data-type="caught"]');
   await sleep(1500); await P.screenshot({ path: `${OUT}/28-caught.png` });
   log('追捕共犯：三條線索（含一條沒有用的線索）、特徵簿重新開始、最快破案組別、捉拿共犯');
-  // 小總結：排除法
-  await next();
-  await T.waitForSelector('#stage .summary-card .sum-title:has-text("排除法")');
-  assert.equal(await T.$$eval('#stage .summary-card .sum-steps li', l => l.length), 4);
-  await S1.waitForSelector('#main .summary-s:has-text("排除法")');
-  await T.waitForFunction(() => window.__spoken.some(x => x.includes('小總結：我們用了排除法')));
-  await T.screenshot({ path: `${OUT}/28-mini-summary.png` });
-  log('找出共犯後：小總結（排除法）');
 
   await next();
   await P.waitForSelector('#stage .focus-card:has-text("6個面")');
